@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>04 · The Index Rail — Bills &amp; Ledger</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============ 04 · THE INDEX RAIL ============
+   Filters and search live in a sticky left rail so the
+   content column never jumps. Bills expand inline into a
+   slim drawer. Ledger rows open as a book spread —
+   left page "then", right page "now", gutter between. */
+:root{--ivory:#F5F1E6;--ivory2:#EFE9DA;--paper:#FCFAF3;--ink:#1B2432;--gold:#A97C2F;--gold-lt:#C9A24B;--navy:#14213A;--green:#2E4B3F;--line:rgba(27,36,50,.14);--mute:#5C6474}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--ivory);color:var(--ink);font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+a{color:var(--gold)}
+
+.shell{max-width:1280px;margin:0 auto;padding:0 clamp(18px,3.5vw,48px);display:grid;grid-template-columns:280px 1fr;gap:clamp(28px,4vw,60px);align-items:start}
+
+/* ---------- the rail ---------- */
+aside{position:sticky;top:34px;padding:44px 0}
+.brand{font-family:"Playfair Display",serif;font-size:26px;margin-bottom:4px}
+.brand em{color:var(--gold)}
+.brand-sub{font-size:12px;color:var(--mute);letter-spacing:.08em;margin-bottom:30px}
+.rail-switch{display:flex;flex-direction:column;gap:2px;margin-bottom:28px;border-left:2px solid var(--line)}
+.rail-switch button{appearance:none;background:none;border:0;text-align:left;padding:11px 16px;font:500 14px/1.2 Inter,sans-serif;color:var(--mute);cursor:pointer;border-left:2px solid transparent;margin-left:-2px;transition:.16s}
+.rail-switch button.on{color:var(--ink);font-weight:600;border-left-color:var(--gold);background:linear-gradient(90deg,rgba(201,162,75,.08),transparent 80%)}
+.rail-switch button small{display:block;font-size:11px;font-weight:400;color:var(--mute);margin-top:3px}
+.field{margin-bottom:20px}
+.field label{display:block;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);margin-bottom:9px;font-weight:600}
+.box{display:flex;align-items:center;gap:9px;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 13px}
+.box:focus-within{border-color:var(--gold-lt);box-shadow:0 0 0 3px rgba(201,162,75,.14)}
+.box svg{width:14px;height:14px;stroke:var(--mute);fill:none;stroke-width:2;flex:none}
+.box input{border:0;background:none;outline:none;font:400 13.5px/1.4 Inter,sans-serif;color:var(--ink);width:100%}
+.listnav{display:flex;flex-direction:column}
+.listnav button{appearance:none;background:none;border:0;display:flex;justify-content:space-between;align-items:center;padding:9px 10px;border-radius:8px;font:500 13px/1 Inter,sans-serif;color:var(--mute);cursor:pointer;transition:.14s}
+.listnav button .n{font-size:11px;color:var(--gold);background:rgba(169,124,47,.1);border-radius:99px;padding:4px 9px}
+.listnav button:hover{background:var(--ivory2);color:var(--ink)}
+.listnav button.on{background:var(--ink);color:var(--ivory)}
+.listnav button.on .n{background:rgba(201,162,75,.25);color:var(--gold-lt)}
+.rail-foot{margin-top:30px;padding-top:20px;border-top:1px solid var(--line);font-size:12px;color:var(--mute);line-height:1.6}
+.rail-foot a{font-weight:600;text-decoration:none;white-space:nowrap}
+.tallypill{display:inline-block;margin-bottom:14px;font-size:11.5px;letter-spacing:.06em;color:var(--mute)}
+.tallypill b{color:var(--ink)}
+
+/* ---------- content column ---------- */
+main{padding:44px 0 100px;min-width:0}
+.head-line{display:flex;align-items:baseline;justify-content:space-between;gap:20px;padding-bottom:14px;border-bottom:2px solid var(--ink);margin-bottom:4px}
+.head-line h1{font-family:"Playfair Display",serif;font-weight:500;font-size:clamp(24px,3vw,34px)}
+.head-line .hint{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+
+/* bills: dense rows + inline drawer */
+.item{border-bottom:1px solid var(--line)}
+.item>.bar{display:grid;grid-template-columns:96px 1fr auto auto;gap:20px;align-items:center;width:100%;text-align:left;appearance:none;background:none;border:0;padding:19px 6px;cursor:pointer;font-family:inherit;transition:background .15s}
+.item>.bar:hover{background:rgba(201,162,75,.06)}
+.item .tag{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);text-align:right;line-height:1.5}
+.item .tag b{display:block;color:var(--ink)}
+.item h3{font-family:"Playfair Display",serif;font-weight:500;font-size:17.5px;line-height:1.35}
+.item .pct{font:600 13px/1 Inter,sans-serif;color:var(--green);min-width:44px;text-align:right}
+.item .pct.low{color:#9A5B24}
+.item .caret{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--mute);font-size:11px;transition:transform .22s,border-color .15s,color .15s}
+.item[data-open="1"] .caret{transform:rotate(90deg);border-color:var(--gold);color:var(--gold)}
+.drawer{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease}
+.item[data-open="1"] .drawer{grid-template-rows:1fr}
+.drawer-in{overflow:hidden}
+.drawer-pad{padding:2px 6px 22px 118px;display:grid;grid-template-columns:1fr 300px;gap:34px}
+.drawer-pad p{font-size:13.5px;line-height:1.7;color:var(--mute);margin-bottom:14px}
+.drawer-pad .actions{display:flex;gap:10px;flex-wrap:wrap}
+.btn{background:var(--ink);color:var(--ivory);border-radius:9px;padding:10px 18px;font:600 12.5px/1 Inter,sans-serif;text-decoration:none;display:inline-block;transition:.15s}
+.btn:hover{background:var(--gold)}
+.btn.ghost{background:none;color:var(--gold);border:1px solid var(--gold-lt)}
+.btn.ghost:hover{background:rgba(201,162,75,.1)}
+.sidecol .kv{display:flex;justify-content:space-between;font-size:12.5px;padding:7px 0;border-bottom:1px dashed var(--line);color:var(--mute)}
+.sidecol .kv b{color:var(--ink)}
+.mini{height:5px;border-radius:99px;background:var(--ivory2);overflow:hidden;margin-top:2px}
+.mini i{display:block;height:100%;background:var(--gold)}
+
+/* ledger: book spread */
+.book{border-bottom:1px solid var(--line)}
+.book .spine{display:grid;grid-template-columns:96px 1fr auto;gap:20px;align-items:center;width:100%;text-align:left;appearance:none;background:none;border:0;padding:19px 6px;cursor:pointer;font-family:inherit;transition:background .15s}
+.book .spine:hover{background:rgba(201,162,75,.06)}
+.book .who b{font-family:"Playfair Display",serif;font-weight:500;font-size:17.5px;display:block;line-height:1.3}
+.book .who span{font-size:11.5px;color:var(--mute)}
+.book .state{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);border:1px solid var(--line);padding:5px 10px;border-radius:99px;white-space:nowrap}
+.book .state.ok{color:var(--green);border-color:rgba(46,75,63,.4)}
+.spreadwrap{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}
+.book[data-open="1"] .spreadwrap{grid-template-rows:1fr}
+.spread{overflow:hidden}
+.pages{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:6px 6px 24px 118px;min-height:0}
+.page{background:var(--paper);border:1px solid var(--line);padding:24px 26px}
+.page.left{border-radius:14px 0 0 14px;border-right:0}
+.page.right{border-radius:0 14px 14px 0;border-left:0}
+.pages .gutter{width:34px;background:linear-gradient(90deg,var(--ivory2),var(--ivory) 45%,var(--ivory) 55%,var(--ivory2));border-top:1px solid var(--line);border-bottom:1px solid var(--line);display:grid;place-items:center;color:var(--gold);font-size:16px}
+.page .phead{display:flex;justify-content:space-between;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);margin-bottom:14px;font-weight:600}
+.page .phead b{color:var(--ink)}
+.page.right .phead b{color:var(--navy)}
+.page blockquote{font-family:"Playfair Display",serif;font-size:16.5px;line-height:1.55;font-weight:500}
+.page.right blockquote{color:var(--navy)}
+.page .turntag{display:inline-block;margin-top:16px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;background:var(--navy);color:#fff;padding:4px 9px;border-radius:5px;font-family:Inter,sans-serif;font-weight:600}
+.page .srcline{margin-top:16px;padding-top:12px;border-top:1px dashed var(--line);font-size:11.5px;color:var(--mute);line-height:1.7}
+.page .srcline a{color:var(--gold);text-decoration:none}
+.book-foot{display:flex;gap:16px;align-items:center;margin:-10px 6px 22px 118px;font-size:12px;color:var(--mute)}
+.book-foot .btn{padding:8px 14px}
+@media(max-width:1020px){
+  .shell{grid-template-columns:1fr}
+  aside{position:static;padding-bottom:0}
+  .rail-switch{flex-direction:row;border-left:0;border-bottom:1px solid var(--line)}
+  .rail-switch button{border-left:0;border-bottom:2px solid transparent;margin:0 0 -1px}
+  .drawer-pad,.pages,.book-foot{margin-left:6px;padding-left:6px;padding-right:6px}
+}
+@media(max-width:640px){
+  .pages{grid-template-columns:1fr}
+  .page.left{border-radius:14px 14px 0 0;border-right:1px solid var(--line)}
+  .page.right{border-radius:0 0 14px 14px;border-left:1px solid var(--line)}
+  .pages .gutter{width:auto;height:30px;background:var(--ivory2);border:0}
+  .item>.bar{grid-template-columns:1fr auto auto}
+  .item .tag{display:none}
+}
+.empty{text-align:center;padding:70px 10px;color:var(--mute);font-family:"Playfair Display",serif;font-style:italic;font-size:18px}
+
+/* ---------- entry pages (single bill / single pair) ---------- */
+.backlink{display:inline-flex;align-items:center;gap:8px;margin:26px 0 2px;font:600 12.5px/1 Inter,sans-serif;color:var(--gold);text-decoration:none}
+.backlink:hover{text-decoration:underline}
+.entry{padding:26px 0 0}
+.entry .lead-p{font-size:14.5px;line-height:1.75;color:var(--mute);max-width:64ch;margin-bottom:20px}
+.entry .refline{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin-bottom:12px}
+.entry .refline b{color:var(--ink)}
+.entry .grid2{display:grid;grid-template-columns:1fr 300px;gap:34px;align-items:start}
+.entry .pages{margin:26px 0 16px}
+.entry .footline{display:flex;flex-wrap:wrap;gap:16px;align-items:center;font-size:12.5px;color:var(--mute)}
+.entry .footline .btn{padding:9px 16px}
+@media(max-width:1020px){.entry .grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- ================= RAIL ================= -->
+  <aside>
+    <div class="brand">The <em>Record</em></div>
+    <div class="brand-sub">BILLS · DIVISIONS · PAIRS</div>
+
+    <div class="rail-switch" role="tablist">
+      <button id="tabBills" class="on" onclick="location.hash='#bills'">The Bills<small>read it, then take a side</small></button>
+      <button id="tabLedger" onclick="location.hash='#ledger'">Flip-Flop Ledger<small>power, audited</small></button>
+    </div>
+
+    <!-- bills controls -->
+    <div id="railBills">
+      <div class="field"><label>Search the board</label>
+        <div class="box"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input id="billQ" type="search" placeholder="title, reference…" aria-label="Search the bills"></div></div>
+      <div class="field"><label>By body</label><div class="listnav" id="billChips"></div></div>
+    </div>
+
+    <!-- ledger controls -->
+    <div id="railLedger" hidden>
+      <div class="field"><label>Search the book</label>
+        <div class="box"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input id="ledQ" type="search" placeholder="person, quote…" aria-label="Search the ledger"></div></div>
+      <div class="field"><label>Review state</label><div class="listnav" id="ledChips"></div></div>
+    </div>
+
+    <div class="rail-foot"><span class="tallypill" id="railTally"></span><br>
+      <a href="#" id="railCta">Propose a bill →</a></div>
+  </aside>
+
+  <!-- ================= CONTENT ================= -->
+  <main>
+    <div class="head-line"><h1 id="pageTitle">The Bills</h1><span class="hint" id="pageHint">open a row to read &amp; vote</span></div>
+
+    <section id="viewBills">
+      <div id="billList"></div>
+    </section>
+
+    <section id="viewLedger" hidden>
+      <div id="ledList"></div>
+    </section>
+
+    <!-- ============ BILL ENTRY PAGE ============ -->
+    <section id="viewBill" hidden>
+      <a class="backlink" href="#bills">← Back to The Bills</a>
+      <div class="entry" id="billEntryBox"></div>
+    </section>
+
+    <!-- ============ LEDGER ENTRY PAGE ============ -->
+    <section id="viewPair" hidden>
+      <a class="backlink" href="#ledger">← Back to The Ledger</a>
+      <div class="entry" id="pairEntryBox"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+const BILLS=[
+ {id:1,org:'un',orgLabel:'United Nations',ref:'res. A/81/L.7',due:'closes Fri 19 Sep, 22:00 GMT',name:'Ocean Treaty — deep-sea mining moratorium, Art. 4',desc:'A ten-year pause on prospecting licences in the Clarion-Clipperton Zone, conditional on an independent review of the sediment-plume data. Nauru and Kiribati have both entered dissents.',meter:71,ayes:'18,402',noes:'7,539',debate:214},
+ {id:2,org:'uk',orgLabel:'United Kingdom',ref:'HL Bill 92',due:'closes 21 Sep, 17:00 GMT',name:'Digital Rights & Algorithms Bill',desc:'Feed-ranking on accounts registered to under-18s becomes auditable, and Ofcom gets the power to actually demand the audit. What’s left to argue about is who pays for the auditors.',meter:58,ayes:'9,144',noes:'6,602',debate:167},
+ {id:3,org:'eu',orgLabel:'European Union',ref:'COM(2026) 341',due:'closes 23 Sep, 20:00 CET',name:'Housing First Amendment Directive',desc:'Member states would treat emergency bed-nights as a last resort and publish an exit plan against them. Ireland and Portugal applied early; France abstained at committee.',meter:83,ayes:'31,655',noes:'6,508',debate:389},
+ {id:4,org:'de',orgLabel:'Germany',ref:'BT Drs 20/11842',due:'extended — now closes 2 Oct',name:'Youth Quota in Legislative Committees Act',desc:'Land committees would need at least one member under thirty. The coalition whips are two votes short and the CDU has started counting defectors out loud.',meter:46,ayes:'4,910',noes:'5,744',debate:142},
+ {id:5,org:'citizen',orgLabel:'Citizen draft',ref:'Pet. 14,208',due:'open for co-signature',name:'Sunset clause on all data-retention powers',desc:'Written on the Draft Bench and argued on its text alone — same record, same scrutiny. Co-signature brings it to the board.',draft:true,debate:58},
+];
+const LEDGER=[
+ {id:'L-01',person:'The Chancellor of the Exchequer',role:'HM Treasury',status:'verified',checks:1284,debate:96,
+  then:{date:'14 March',quote:'We will not, under any circumstance, widen student fees.',src:'Hansard vol. 812, col. 447'},
+  now:{date:'29 July',quote:'A necessary modernisation of graduate contributions.',tag:'Reversal',src:'Division record: aye — fee cap lifted'}},
+ {id:'L-02',person:'Rapporteur on the Digital Services Budget',role:'European Parliament · ITRE',status:'verified',checks:651,debate:41,
+  then:{date:'2 February',quote:'No file under this rapporteurship will see its enforcement budget trimmed. I stake the mandate on it.',src:'Committee floor speech · transcript 02/02'},
+  now:{date:'11 February',quote:'The enforcement line is reallocated to the innovation facility, at the Commission’s request.',tag:'Reversal',src:'Amendment 44 · tabled text'}},
+ {id:'L-03',person:'Federal Minister for Digital Infrastructure',role:'Bundesministerium',status:'verified',checks:402,debate:28,
+  then:{date:'21 November',quote:'Rural coverage guarantees will not be weakened in the coalition’s lifetime. That was the agreement, and it stands.',src:'Federal press conference · transcript'},
+  now:{date:'3 June',quote:'Coverage obligations must remain technology-open and proportionate.',tag:'Quiet dilution',src:'Ministry draft, § 67 (rewritten)'}},
+ {id:'L-04',person:'Chair, Committee on Delegated Powers',role:'House of Lords',status:'review',checks:96,debate:7,
+  then:{date:'9 May',quote:'Any delegated power this size deserves the affirmative procedure.',src:'Committee report, para 18'},
+  now:{date:'27 June',quote:'The explanatory notes make the negative procedure proportionate in this instance.',tag:'Awaiting review',src:'Ministerial statement · written'}},
+];
+const ORGS=[['all','Everything'],['un','United Nations'],['uk','United Kingdom'],['eu','European Union'],['de','Germany'],['citizen','Citizen drafts']];
+const STATES=[['all','The whole book'],['verified','Verified pairs'],['review','Awaiting review']];
+let view='bills',billOrg='all',ledState='all';
+
+function listnav(el,defs,cur,cb,cnt){
+  el.innerHTML=defs.map(([k,l])=>`<button class="${k===cur?'on':''}" data-k="${k}">${l}<span class="n">${cnt(k)}</span></button>`).join('');
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{cb(b.dataset.k);renderAll()});
+}
+function renderBills(){
+  const q=document.getElementById('billQ').value.trim().toLowerCase();
+  const list=BILLS.filter(b=>(billOrg==='all'||b.org===billOrg)&&(!q||(b.name+' '+b.desc+' '+b.ref).toLowerCase().includes(q)));
+  document.getElementById('railTally').innerHTML=`Showing <b>${list.length}</b> of ${BILLS.length} texts`;
+  document.getElementById('billList').innerHTML=list.length?list.map(b=>`
+   <div class="item">
+     <a class="bar" href="#bill/${b.id}" style="color:inherit;text-decoration:none">
+       <span class="tag"><b>${b.orgLabel}</b>${b.due}</span>
+       <h3>${b.name}</h3>
+       ${b.draft?`<span class="pct" style="color:var(--gold)">DRAFT</span>`:`<span class="pct ${b.meter<50?'low':''}">${b.meter}%</span>`}
+       <span class="caret">→</span>
+     </a>
+   </div>`).join(''):`<div class="empty">Nothing matches — write the bill the board is missing.</div>`;
+}
+function renderLedger(){
+  const q=document.getElementById('ledQ').value.trim().toLowerCase();
+  const list=LEDGER.filter(r=>(ledState==='all'||r.status===ledState)&&(!q||(r.person+' '+r.role+' '+r.then.quote+' '+r.now.quote).toLowerCase().includes(q)));
+  document.getElementById('railTally').innerHTML=`Showing <b>${list.length}</b> of ${LEDGER.length} pairs`;
+  document.getElementById('ledList').innerHTML=list.length?list.map(r=>`
+   <div class="book">
+     <a class="spine" href="#ledger/${r.id}" style="color:inherit;text-decoration:none">
+       <span class="tag" style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);text-align:right"><b style="display:block;color:var(--ink)">${r.then.date}</b>→ ${r.now.date}</span>
+       <span class="who"><b>${r.person}</b><span>${r.role}</span></span>
+       <span class="state ${r.status==='verified'?'ok':''}">${r.status==='verified'?'✓ '+r.checks.toLocaleString('en-GB'):'Awaiting review'}</span>
+     </a>
+   </div>`).join(''):`<div class="empty">No pair matches — file the one you noticed.</div>`;
+}
+function renderAll(){
+  listnav(document.getElementById('billChips'),ORGS,billOrg,k=>billOrg=k,k=>k==='all'?BILLS.length:BILLS.filter(b=>b.org===k).length);
+  listnav(document.getElementById('ledChips'),STATES,ledState,k=>ledState=k,k=>k==='all'?LEDGER.length:LEDGER.filter(r=>r.status===k).length);
+  renderBills();renderLedger();
+}
+document.getElementById('billQ').addEventListener('input',renderBills);
+document.getElementById('ledQ').addEventListener('input',renderLedger);
+function hl(v){
+  document.getElementById('tabBills').classList.toggle('on',v==='bills');document.getElementById('tabLedger').classList.toggle('on',v==='ledger');
+}
+function showEntry(id){
+  ['viewBills','viewLedger','viewBill','viewPair'].forEach(x=>document.getElementById(x).hidden=x!==id);
+  window.scrollTo(0,0);
+}
+function billEntry(b){
+  document.getElementById('billEntryBox').innerHTML=`
+  <div class="refline"><b>${b.orgLabel}</b> · ${b.ref} · ${b.due}</div>
+  <div class="grid2">
+    <div>
+      <p class="lead-p">${b.desc}</p>
+      <div class="footline">
+        ${b.draft?`<a class="btn" href="#">Co-sign · Pet. ${b.ref.replace('Pet. ','')}</a>`:`<a class="btn" href="#">Read the text &amp; vote</a>`}
+        <a class="btn ghost" href="#">${b.debate} in the debate</a>
+        <a class="btn ghost" href="#">File an amendment</a>
+      </div>
+    </div>
+    <div class="sidecol">
+      <div class="kv"><span>Reference</span><b>${b.ref}</b></div>
+      <div class="kv"><span>Status</span><b>${b.draft?'Open for co-signature':'Division open'}</b></div>
+      ${b.draft?`<div class="kv"><span>Origin</span><b>Draft Bench</b></div>`:`
+      <div class="kv"><span>Aye</span><b>${b.ayes}</b></div>
+      <div class="kv"><span>No</span><b>${b.noes}</b></div>
+      <div class="mini" title="${b.meter}% support"><i style="width:${b.meter}%"></i></div>
+      <div class="kv" style="border-bottom:0"><span>Support</span><b>${b.meter}%</b></div>`}
+    </div>
+  </div>`;
+}
+function pairEntry(r){
+  document.getElementById('pairEntryBox').innerHTML=`
+  <div class="refline"><b>${r.person}</b> · ${r.role} · ${r.status==='verified'?r.checks.toLocaleString('en-GB')+' cross-checks':'awaiting review'}</div>
+  <div class="pages">
+    <div class="page left"><div class="phead"><b>Then</b><span>${r.then.date}</span></div>
+      <blockquote>“${r.then.quote}”</blockquote>
+      <div class="srcline">Source · <a href="#">${r.then.src}</a></div></div>
+    <div class="gutter">↔</div>
+    <div class="page right"><div class="phead"><b>Now</b><span>${r.now.date}</span></div>
+      <blockquote>“${r.now.quote}”</blockquote>
+      <span class="turntag">${r.now.tag}</span>
+      <div class="srcline">Source · <a href="#">${r.now.src}</a></div></div>
+  </div>
+  <div class="footline">
+    <a class="btn" href="#">Open the debate · ${r.debate}</a>
+    <a class="btn ghost" href="#">All sources</a>
+    <a class="btn ghost" href="#">Flag a correction</a>
+  </div>`;
+}
+function setView(v){
+  view=v;
+  hl(v);showEntry(v==='ledger'?'viewLedger':'viewBills');
+  document.getElementById('railBills').hidden=v!=='bills';document.getElementById('railLedger').hidden=v!=='ledger';
+  document.getElementById('pageTitle').textContent=v==='bills'?'The Bills':'The Flip-Flop Ledger';
+  document.getElementById('pageHint').textContent=v==='bills'?'open a row to read & vote':'open a row to spread the pair';
+  document.getElementById('railCta').textContent=v==='bills'?'Propose a bill →':'Propose an addition →';
+  (v==='bills'?renderBills:renderLedger)();
+}
+function route(){
+  const m=(location.hash||'').match(/^#(bill|ledger)\/(.+)$/);
+  if(m&&m[1]==='bill'){
+    const b=BILLS.find(x=>String(x.id)===m[2]);
+    if(b){view='bill';hl('bills');billEntry(b);showEntry('viewBill');
+      document.getElementById('railBills').hidden=false;document.getElementById('railLedger').hidden=true;
+      document.getElementById('pageTitle').textContent='The Bill in detail';
+      document.getElementById('pageHint').textContent='one text, start to finish';
+      document.getElementById('railCta').textContent='Propose a bill →';return;}
+  }
+  if(m&&m[1]==='ledger'){
+    const r=LEDGER.find(x=>x.id===m[2]);
+    if(r){view='pair';hl('ledger');pairEntry(r);showEntry('viewPair');
+      document.getElementById('railBills').hidden=true;document.getElementById('railLedger').hidden=false;
+      document.getElementById('pageTitle').textContent='The Pair in full';
+      document.getElementById('pageHint').textContent='the spread, widened';
+      document.getElementById('railCta').textContent='Propose an addition →';return;}
+  }
+  setView(location.hash==='#ledger'?'ledger':'bills');
+}
+window.addEventListener('hashchange',route);
+renderAll();
+</script>
+</body>
+</html>

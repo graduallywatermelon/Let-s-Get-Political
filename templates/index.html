@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LGP — Bills &amp; Ledger redesign templates</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ivory:#F5F1E6;--ink:#1B2432;--gold:#A97C2F;--navy:#14213A;--line:rgba(27,36,50,.14);--mute:#5C6474}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--ivory);color:var(--ink);font-family:Inter,sans-serif;min-height:100vh;padding:clamp(30px,6vw,80px)}
+.wrap{max-width:1040px;margin:0 auto}
+h1{font-family:"Playfair Display",serif;font-size:clamp(30px,4.5vw,52px);line-height:1.1;margin-bottom:10px}
+h1 em{color:var(--gold)}
+p.sub{color:var(--mute);max-width:60ch;margin-bottom:44px;line-height:1.6}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+a.card{display:block;background:#fff;border:1px solid var(--line);border-radius:14px;padding:26px;text-decoration:none;color:inherit;transition:transform .18s ease,box-shadow .18s ease,border-color .18s}
+a.card:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(20,33,58,.10);border-color:var(--gold)}
+a.card.dark{background:var(--navy);color:#EFE9DA;border-color:rgba(255,255,255,.12)}
+a.card.dark:hover{border-color:#C9A24B}
+.k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:600;margin-bottom:8px}
+h2{font-family:"Playfair Display",serif;font-size:22px;margin-bottom:8px}
+a.card p{font-size:13.5px;line-height:1.55;color:var(--mute)}
+a.card.dark p{color:#B9C0CE}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Bills &amp; Ledger — <em>four redesign directions</em></h1>
+  <p class="sub">Each template contains both pages (tabs at the top) with the same sample data, so you can compare them like for like. Same brand tokens throughout — ivory / ink / gold, Playfair + Inter. Pick one and it gets integrated into the React app.</p>
+  <div class="grid">
+    <a class="card" href="1-broadsheet.html">
+      <div class="k">Template 01</div><h2>The Broadsheet</h2>
+      <p>Newspaper-rules layout. Bills become a tidy ruled index of rows; the Ledger pairs Then and Now in true side-by-side columns. Almost no chrome — hairlines and typography do the work.</p>
+    </a>
+    <a class="card" href="2-reading-room.html">
+      <div class="k">Template 02</div><h2>The Reading Room</h2>
+      <p>Calm card grid with radical progressive disclosure: each card shows one line, details open only on demand. Then/Now reads as a single sentence with a coloured turn, not two boxes.</p>
+    </a>
+    <a class="card dark" href="3-night-chamber.html">
+      <div class="k">Template 03</div><h2>Night Chamber</h2>
+      <p>Division-bell dark mode. Compact list with always-visible vote meters for Bills; the Ledger becomes a stacked timeline where the reversal is the loudest thing on the row.</p>
+    </a>
+    <a class="card" href="4-index-rail.html">
+      <div class="k">Template 04</div><h2>The Index Rail</h2>
+      <p>Sticky left rail holds filters/search so the content column never moves. Bills expand inline into a drawer; Ledger rows open as a book spread — page left, page right.</p>
+    </a>
+  </div>
+</div>
+</body>
+</html>
