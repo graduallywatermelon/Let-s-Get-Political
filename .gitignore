@@ -2,6 +2,25 @@ node_modules
 dist
 .DS_Store
 *.local
+# write-ups and working notes are not part of the submission
 *.md
 *.log
+.tmp/
+.playwright-mcp/
 %SystemDrive%/
+scratch/
+
+# ---- java api (server/) ----
+.env
+.env.*
+server/out/
+server/backup/
+server/seed/wiretap-live.json
+server/lib/*.jar
+__pycache__/
+*.class
+sources.txt
+hs_err_pid*.log
+server/test/test-out/
+server/test-out/
+Circular_*.pdf
