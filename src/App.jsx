@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import Home from './pages/Home';
 import FeatureLayout from './pages/FeatureLayout';
 import BillsPage from './pages/BillsPage';
@@ -11,12 +11,18 @@ import ProposeLedgerPage from './pages/ProposeLedgerPage';
 
 import Cursor from './components/chrome/Cursor';
 import Guides from './components/chrome/Guides';
+import GavelCanvas from './components/final/GavelCanvas';
+
+const FEATURE = ['/bills', '/bill', '/ledger'];
 
 export default function App() {
+  const { pathname } = useLocation();
+  const home = !FEATURE.some((p) => pathname === p || pathname.startsWith(p + '/'));
   return (
     <>
       <Guides />
       <Cursor />
+      {home && <GavelCanvas />}
       <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/bill/:id/text" element={<BillTextPage />} />
