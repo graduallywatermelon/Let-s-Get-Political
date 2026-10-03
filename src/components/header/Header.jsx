@@ -13,7 +13,7 @@ export default function Header() {
           <BrandMark />
           <nav>
             {navLinks.map((l) => (
-              <SmartAnchor key={l.to || l.href} to={l.to} href={l.href} data-cursor={l.cursor}>{l.label}</SmartAnchor>
+              <SmartAnchor key={(l.to || l.href) + l.label} to={l.to} href={l.href} data-cursor={l.cursor}>{l.label}</SmartAnchor>
             ))}
           </nav>
           <div className="nav-right">

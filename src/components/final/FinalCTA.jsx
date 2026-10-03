@@ -22,7 +22,8 @@ export default function FinalCTA() {
         <div id="verdict" ref={verdictRef}>&ldquo;The Ayes have it.&rdquo;</div>
         <div id="blockZone" ref={blockRef}>
           <span id="shockRing"></span>
-          <div id="gavelBlock">Order &middot; The house divides</div>
+          <div id="gavelBlock" role="button" tabIndex={0} data-cursor="Strike"
+            aria-label="Strike the sound block">Order &middot; The house divides</div>
         </div>
       </div>
     </section>

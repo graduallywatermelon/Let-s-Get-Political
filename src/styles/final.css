@@ -82,7 +82,7 @@
       }
 
       40% {
-        transform: translateY(-2px)
+        transform: translateY(2px)
       }
 
       100% {
@@ -93,7 +93,7 @@
     #shockRing {
       position: absolute;
       left: 50%;
-      top: 40px;
+      bottom: 66px;
       width: 44px;
       height: 44px;
       border-radius: 50%;
