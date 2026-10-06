@@ -20,11 +20,17 @@ const TRAVEL = 1.25;
 const RISE = 0.5;
 const ROLL = 0.85;
 const KNOCK = 0.95;
+const CUT_OUT = .14;
 
-const LEAN = 1.36;
+const LEAN = Math.PI - .42;
 const LIE_FLAT = 2.45;
 const STRIKE = Math.PI / 2 + 0.1;
+
+const TIP_TURN = .94;
+const TOPPLE = LEAN - TIP_TURN;
+const SWEEP = (STRIKE - TOPPLE) - Math.PI * 2;
 const REST_BLOCK = Math.PI - 0.3;
+const BLOCK_AT = .5;
 const DIVE = 1.6;
 
 const _e = new THREE.Euler(); const _m = new THREE.Matrix4(); const _v = new THREE.Vector3();
@@ -90,7 +96,6 @@ function Gavel() {
   const knock = useRef(null);
   const maskY = useRef('');
   const kShown = useRef(-1);
-  const markR = useRef({ left: 0, top: 0, width: 30, height: 40 });
   const holeLeft = useRef(null);
   const holeRef = useRef(null);
   const { camera, size } = useThree();
@@ -140,6 +145,10 @@ function Gavel() {
     const rim = document.getElementById('gavelTearRim');
 
     const spot = document.getElementById('gavelSpot');
+    const pGlyph = (() => {
+      const set = spot.parentElement && spot.parentElement.querySelectorAll('.lgp i');
+      return set && set.length ? set[set.length - 1] : spot;
+    })();
     const hero = document.querySelector('.hero');
     const crater = document.getElementById('gavelCrater');
     const cyc = document.getElementById('cycleWrap');
@@ -206,6 +215,7 @@ function Gavel() {
         }
       }
       cut = true;
+      knock.current = null;
       if (mode !== 'crater') { holeRef.current = null; setSink(null); }
     }
     const c = t - st.current.enter;
@@ -220,17 +230,16 @@ function Gavel() {
       }
       return { min, max, cx, h: max - min };
     };
-    const fit = (px) => (px * wpu) / hull.current.ref;
+    const fit = (px) => (px * (import.meta.env.DEV && window.__gavelScale || 1) * wpu) / hull.current.ref;
     const seat = (rx, ry, rz, s, ax, ay) => {
       const h = hullAt(rx, ry, rz);
       return { x: ax - h.cx * s, y: ay - h.min * s, span: h.h * s };
     };
 
     const perch = () => {
-      const r = spot.getBoundingClientRect();
-      if (r.width > 3) markR.current = { left: r.left, top: r.top, width: r.width, height: r.height };
-      const s = fit(40);
-      const p = toWorld(r.right - r.width * .12, r.top + r.height * .42);
+      const r = pGlyph.getBoundingClientRect();
+      const s = fit(clamp(r.height * .95, 22, 30));
+      const p = toWorld(r.right - r.width * .16, r.top + r.height * .42);
       return { ...seat(.05, .24, LEAN, s, p.x, p.y), s, rz: LEAN, rx: .05, ry: .24 };
     };
 
@@ -282,14 +291,14 @@ function Gavel() {
       const pk = perch();
       const u = clamp((window.scrollY - vh * .03) / (vh * .5));
 
-      setK(c < IMPACT ? 0 : .78 + .57 * easeOut(clamp(u / .45)));
+      setK(c < IMPACT ? 0 : (.78 + .57 * easeOut(clamp(u / .45))) * easeOut(clamp((c - IMPACT) / .26)));
       let x, y, s, rx = .05, ry = .24, rz;
 
       if (c < HOLD) {
         ({ x, y } = pk); s = pk.s; rz = LEAN + Math.sin(t * 1.1) * .012;
       } else if (c < HOLD + TIP) {
         const q = (c - HOLD) / TIP; const k = q * q;
-        s = pk.s; rz = LEAN + 1.0 * k;
+        s = pk.s; rz = LEAN - TIP_TURN * k;
         const p = seat(.05, .24, rz, s, pk.x + .05 * k, pk.y);
         x = p.x; y = p.y;
       } else if (c < IMPACT) {
@@ -298,7 +307,7 @@ function Gavel() {
         s = lerp(pk.s, sG, clamp(q / .3));
         x = lerp(pk.x, aim.x, q);
         y = lerp(pk.y, aim.y, q * q);
-        rz = LEAN + 1.0 - Math.PI * 1.5 * q * q;
+        rz = TOPPLE + SWEEP * q;
         rx = .05; ry = .24;
       } else if (c < IMPACT + BOUNCE) {
         const bu = (c - IMPACT) / BOUNCE;
@@ -338,10 +347,10 @@ function Gavel() {
 
     if (mode === 'block') {
       const r = block.getBoundingClientRect();
-      const sG = fit(clamp(r.width * .5, 110, 250));
+      const sG = fit(clamp(r.width * .62, 130, 260));
       const top = r.top - 3;
-      const hitPt = toWorld(r.left + r.width * .5, top);
-      const restPt = toWorld(r.left + r.width * .54, top);
+      const hitPt = toWorld(r.left + r.width * BLOCK_AT, top);
+      const restPt = hitPt;
       const pk = perch();
       const rest = seat(.2, .6, REST_BLOCK, sG, restPt.x, restPt.y);
       let x = rest.x, y = rest.y, s = sG, rx = .2, ry = .6, rz = REST_BLOCK;
@@ -376,9 +385,8 @@ function Gavel() {
       const kc = st.current.knocked ? t - st.current.knocked : -1;
       knockC = kc;
       if (knock.current) {
-        knock.current = null;
         const idle = kc < 0 || kc >= KNOCK;
-        if (c > TRAVEL + RISE + ROLL * .5 && idle) st.current.knocked = t;
+        if (c >= TRAVEL + RISE + ROLL && idle) { st.current.knocked = t; knock.current = null }
       }
       if (kc >= 0 && kc < KNOCK) {
         const aim = seat(.2, .6, STRIKE, sG, restPt.x, restPt.y);
@@ -421,12 +429,20 @@ function Gavel() {
     }
 
     if (!cur.current) cur.current = { ...tg, o: 0 };
-    if (cut) Object.assign(cur.current, tg, { o: 0 });
-    const rate = mode === 'crater' ? (c < HOLD + TIP ? 7 : 30) : mode === 'block' ? 22 : 8;
-    const kf = Math.min(1, dt * rate);
-    ['x', 'y', 'rx', 'ry', 'rz'].forEach((k) => { cur.current[k] += (tg[k] - cur.current[k]) * kf });
-    cur.current.s += (tg.s - cur.current.s) * Math.min(1, dt * 14);
-    cur.current.o += (tg.o - cur.current.o) * Math.min(1, dt * 9);
+    if (cut) st.current.fade = true;
+    let hold = false;
+    if (st.current.fade) {
+      cur.current.o = Math.max(0, cur.current.o - dt / CUT_OUT);
+      if (cur.current.o > .02) hold = true;
+      else { Object.assign(cur.current, tg, { o: 0 }); st.current.fade = false }
+    }
+    if (!hold) {
+      const rate = mode === 'crater' ? (c < HOLD + TIP ? 7 : c < SETTLED ? 30 : 11) : mode === 'block' ? 22 : 8;
+      const kf = Math.min(1, dt * rate);
+      ['x', 'y', 'rx', 'ry', 'rz'].forEach((k) => { cur.current[k] += (tg[k] - cur.current[k]) * kf });
+      cur.current.s += (tg.s - cur.current.s) * Math.min(1, dt * 14);
+      cur.current.o += (tg.o - cur.current.o) * Math.min(1, dt * 9);
+    }
     group.current.visible = cur.current.o > .02;
     Object.values(mats).forEach((m) => { m.opacity = cur.current.o });
     group.current.position.set(cur.current.x, cur.current.y, 0);
@@ -435,11 +451,31 @@ function Gavel() {
     if (import.meta.env.DEV) {
       window.__gavel = {
         mode, c, enter: st.current.enter, t, dbg, knock: +knockC.toFixed(2),
+        tg: [tg.x, tg.y, tg.s, tg.rx, tg.ry, tg.rz, tg.o],
+        op: +cur.current.o.toFixed(3),
         impact: IMPACT,
         hole: holeLeft.current == null ? null : Math.round(holeLeft.current),
         mouth: holeRef.current ? [Math.round(holeRef.current.cx), Math.round(holeRef.current.cy), Math.round(holeRef.current.hx)] : null,
         o: cur.current.o, s: cur.current.s,
         px: Math.round(cur.current.x / wpu + vw / 2), py: Math.round(-cur.current.y / wpu + vh / 2),
+        marks: (() => {
+          _e.set(cur.current.rx, cur.current.ry, cur.current.rz); _m.makeRotationFromEuler(_e);
+          return [[1.55, 0], [-1.55, 0], [0, -2.4]].map(([qx, qy]) => {
+            _v.set(qx, qy, 0).applyMatrix4(_m).multiplyScalar(cur.current.s);
+            return [Math.round((_v.x + cur.current.x) / wpu + vw / 2), Math.round(-(_v.y + cur.current.y) / wpu + vh / 2)];
+          });
+        })(),
+        box: (() => {
+          _e.set(cur.current.rx, cur.current.ry, cur.current.rz); _m.makeRotationFromEuler(_e);
+          let l = 1e9, r = -1e9, t = -1e9, b = 1e9;
+          for (const q of hull.current.pts) {
+            _v.copy(q).applyMatrix4(_m).multiplyScalar(cur.current.s);
+            l = Math.min(l, _v.x); r = Math.max(r, _v.x);
+            t = Math.max(t, -_v.y); b = Math.min(b, -_v.y);
+          }
+          const ox = cur.current.x / wpu + vw / 2, oy = -cur.current.y / wpu + vh / 2;
+          return [Math.round(l / wpu + ox), Math.round(b / wpu + oy), Math.round(r / wpu + ox), Math.round(t / wpu + oy)];
+        })(),
         long: Math.round(cur.current.s * hull.current.ref / wpu),
       };
     }
