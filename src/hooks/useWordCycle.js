@@ -12,6 +12,7 @@ export function useWordCycle(wrapRef, count, every = 3400) {
     const onVis = () => { cycPaused = document.hidden };
     document.addEventListener('visibilitychange', onVis);
     const id = setInterval(() => {
+
       if (cycPaused || document.body.classList.contains('gavel-hold')) return;
       const hide = WORDS[wi], show = WORDS[(wi + 1) % WORDS.length];
       wi = (wi + 1) % WORDS.length;

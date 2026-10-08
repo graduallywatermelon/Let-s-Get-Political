@@ -5,31 +5,52 @@ import { TEAR_OUTLINE } from '../hero/tearOutline';
 
 export const DISPLAY_GAVEL = true;
 
-const TEAR_MASK = 'url("data:image/svg+xml;utf8,' + encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 46" preserveAspectRatio="none">' +
-  '<path d="' + TEAR_OUTLINE + '" fill="#fff"/></svg>') + '")';
+const TEAR_PTS = (TEAR_OUTLINE.match(/-?[\d.]+ -?[\d.]+/g) || []).map((s) => s.split(' ').map(Number));
+const TEAR_KEEP = (() => {
+  const p = TEAR_PTS; if (!p.length) return '';
+  let r = 0; p.forEach((q, i) => { if (q[0] > p[r][0]) r = i });
+  const jaw = p.slice(r).concat([p[0]]);
+  const d = 'M0 0 H120 V' + jaw[0][1] + ' L' + jaw.map((q) => q.join(' ')).join(' ') + ' L0 ' + p[0][1] + ' Z';
+  return 'url("data:image/svg+xml;utf8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 46" preserveAspectRatio="none">' +
+    '<path d="' + d + '" fill="#fff"/></svg>') + '")';
+})();
 
-const HOLD = 0.75;
-const TIP = 0.4;
-const FALL = 1.35;
-const BOUNCE = 0.7;
-const SETTLE = 1.1;
-const IMPACT = HOLD + TIP + FALL;
+const HOLD = 1.1;
+const LEAD = 0;
+
+const JOLT = 1;
+const TIP = 0.18;
+const FALL = 1.45;
+
+const BOUNCE = 1.15;
+const SETTLE = 1.8;
+
+const IMPACT = HOLD + LEAD + TIP + FALL;
 const SETTLED = IMPACT + BOUNCE + SETTLE;
-const TRAVEL = 1.25;
-const RISE = 0.5;
-const ROLL = 0.85;
+const TRAVEL = 1.6;
 const KNOCK = 0.95;
 const CUT_OUT = .14;
 
-const LEAN = Math.PI - .42;
-const LIE_FLAT = 2.45;
+const LEAN = 3.55;
+
+const TOUCH_R = 2.0;
+
+const LIE_FLAT = Math.PI - .30;
+
 const STRIKE = Math.PI / 2 + 0.1;
 
-const TIP_TURN = .94;
+const TOPPLE_EXTRA = 0;
+const FALL_TURN = (LEAN - STRIKE) + TOPPLE_EXTRA;
+const TIP_TURN = TIP * FALL_TURN / ((2 - JOLT) * FALL + TIP);
 const TOPPLE = LEAN - TIP_TURN;
-const SWEEP = (STRIKE - TOPPLE) - Math.PI * 2;
-const REST_BLOCK = Math.PI - 0.3;
+const SWEEP = STRIKE - TOPPLE - TOPPLE_EXTRA;
+
+const REST_BLOCK = Math.PI - 0.10;
+const REST_RX = .05;
+const REST_RY = .60;
+const REBOUND = .55;
+const REBOUND_LIFT = .16;
 const BLOCK_AT = .5;
 const DIVE = 1.6;
 
@@ -40,6 +61,7 @@ const f1 = (v) => Math.round(v * 10) / 10;
 const easeOut = (u) => 1 - (1 - u) * (1 - u);
 const easeInOut = (u) => (u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2);
 const lerp = THREE.MathUtils.lerp;
+
 const lerpA = (a, b, u) => {
   let d = (b - a) % (Math.PI * 2);
   if (d > Math.PI) d -= Math.PI * 2;
@@ -49,7 +71,8 @@ const lerpA = (a, b, u) => {
 
 function canvasTex(w, h, fn) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
+
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 16;
   return t;
 }
 
@@ -92,12 +115,24 @@ function Gavel() {
   const cur = useRef(null);
   const hull = useRef({ pts: [], ref: 4.4 });
   const st = useRef({ mode: '', enter: -9, struck: null, knocked: false });
+
   const intro = useRef(typeof window !== 'undefined' && window.scrollY > window.innerHeight * .3);
+
+  const tearRef = useRef(null);
+
+  const landedRef = useRef(false);
+  const throughRef = useRef(false);
   const knock = useRef(null);
   const maskY = useRef('');
   const kShown = useRef(-1);
   const holeLeft = useRef(null);
   const holeRef = useRef(null);
+
+  const dropRef = useRef(0);
+  const dropSpan = useRef(null);
+  const dropDone = useRef(false);
+  const uSm = useRef(0);
+  const khShown = useRef(1);
   const { camera, size } = useThree();
 
   useEffect(() => {
@@ -106,21 +141,23 @@ function Gavel() {
     g.updateMatrixWorld(true);
     const inv = new THREE.Matrix4().copy(g.matrixWorld).invert();
     const pts = [];
+
     g.traverse((m) => {
-      if (!m.isMesh || !m.geometry) return;
-      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
-      const b = m.geometry.boundingBox;
+      if (!m.isMesh || !m.geometry || !m.geometry.attributes || !m.geometry.attributes.position) return;
       m.updateWorldMatrix(true, false);
       const mat = new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld);
-      for (let i = 0; i < 8; i++) {
-        pts.push(new THREE.Vector3(
-          i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z,
-        ).applyMatrix4(mat));
+      const pos = m.geometry.attributes.position;
+      const stride = Math.max(1, Math.floor(pos.count / 160));
+      for (let i = 0; i < pos.count; i += stride) {
+        pts.push(new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(mat));
       }
     });
     let min = 1e9, max = -1e9;
     pts.forEach((p) => { min = Math.min(min, p.y); max = Math.max(max, p.y) });
     hull.current = { pts, ref: Math.max(1, max - min) };
+    if (import.meta.env.DEV) {
+      window.__hull = pts.map((p) => [+p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2)]);
+    }
   }, []);
 
   useEffect(() => {
@@ -135,6 +172,7 @@ function Gavel() {
 
   useFrame(({ clock }, dt) => {
     if (!group.current) return;
+
     const vt = import.meta.env.DEV ? timeControl() : { scale: 1, offset: 0 };
     const t = clock.elapsedTime * vt.scale + vt.offset;
     const vw = size.width, vh = size.height;
@@ -142,9 +180,11 @@ function Gavel() {
     const toWorld = (px, py) => ({ x: (px - vw / 2) * wpu, y: -(py - vh / 2) * wpu });
 
     const stage = document.getElementById('gavelStage');
+
     const rim = document.getElementById('gavelTearRim');
 
     const spot = document.getElementById('gavelSpot');
+
     const pGlyph = (() => {
       const set = spot.parentElement && spot.parentElement.querySelectorAll('.lgp i');
       return set && set.length ? set[set.length - 1] : spot;
@@ -156,6 +196,7 @@ function Gavel() {
     const zone = document.getElementById('blockZone');
     if (!stage) return;
     if (!spot) {
+
       if (cur.current) cur.current.o = 0;
       Object.values(mats).forEach((m) => { m.opacity = 0 });
       group.current.visible = false;
@@ -163,9 +204,10 @@ function Gavel() {
     }
 
     const setSink = (hole) => {
+
       const v = !hole ? '' : [
-        `linear-gradient(#000 0 ${f1(hole.cy - hole.hy)}px, rgba(0,0,0,0) ${f1(hole.cy - hole.hy)}px)`,
-        TEAR_MASK,
+        `linear-gradient(#fff 0 ${f1(hole.cy - hole.hy)}px, rgba(0,0,0,0) ${f1(hole.cy - hole.hy)}px)`,
+        TEAR_KEEP,
       ].join(', ');
       const pos = !hole ? '' : [`0 0`, `${f1(hole.cx - hole.hx)}px ${f1(hole.cy - hole.hy)}px`].join(', ');
       const sz = !hole ? '' : [`100% 100%`, `${f1(hole.hx * 2)}px ${f1(hole.hy * 2)}px`].join(', ');
@@ -190,57 +232,120 @@ function Gavel() {
         }
       }
     };
-    const setK = (k) => {
-      if (!crater || Math.abs(k - kShown.current) < .004) return;
-      kShown.current = k;
+
+    const setK = (k, kh) => {
+      kh = kh == null ? 1 : kh;
+
+      if (!crater || (Math.abs(k - kShown.current) < .0006 && Math.abs(kh - khShown.current) < .0006)) return;
+      kShown.current = k; khShown.current = kh;
       crater.style.setProperty('--k', k.toFixed(3));
+      crater.style.setProperty('--kh', kh.toFixed(3));
     };
 
     const heroR = hero && hero.getBoundingClientRect();
     const zoneR = zone && zone.getBoundingClientRect();
-    const inHero = !!(heroR && crater) && heroR.bottom > vh * .35;
-    const atBlock = !!(zoneR && block) && zoneR.top < vh * .88 && zoneR.bottom > vh * .08;
-    const mode = inHero ? 'crater' : atBlock ? 'block' : 'perch';
 
+    const uPage = clamp((window.scrollY - vh * .03) / (vh * .5));
+
+    if (uPage < .42) throughRef.current = false;
+    const was = st.current.mode;
+    const inHero = !!(heroR && crater) && heroR.bottom > vh * (was === 'crater' ? .30 : .38);
+    const atBlock = !!(zoneR && block) && zoneR.top < vh * (was === 'block' ? .96 : .88) &&
+      zoneR.bottom > vh * (was === 'block' ? .02 : .08);
+    let mode = inHero ? 'crater' : atBlock ? 'block' : 'perch';
+
+    if (dropRef.current >= .999) { dropRef.current = 0; dropDone.current = true; throughRef.current = true; }
+
+    if (throughRef.current && !atBlock) mode = 'perch';
+    if (inHero) dropDone.current = false;
+    const dropping = dropRef.current > .001;
+    if (!inHero && was === 'crater' && !dropDone.current && landedRef.current) {
+      mode = 'crater';
+      if (!dropping) dropRef.current = .0011;
+    }
+
+    if (import.meta.env.DEV) {
+      window.__leave = { inHero, was, y: Math.round(window.scrollY), yLast: Math.round(st.current.yLast == null ? -1 : st.current.yLast),
+        drop: +dropRef.current.toFixed(3), struck: st.current.struck == null ? null : Math.round(st.current.struck),
+        landed: landedRef.current, done: dropDone.current, mode };
+    }
     let cut = false;
     if (st.current.mode !== mode) {
-      if (st.current.mode === 'crater' && !intro.current && t - st.current.enter > HOLD) intro.current = true;
       st.current = { mode, enter: t, struck: null, knocked: false, knockedHit: null };
       if (mode === 'crater') {
+
         st.current.anchorNow = true;
         document.body.classList.add('gavel-hold');
-        if (intro.current) {
-          st.current.enter = t - SETTLED;
-          st.current.struck = st.current.enter;
-        }
+
+        st.current.cue = intro.current ? -1e4 : null;
+        if (intro.current) st.current.struck = st.current.enter;
+        st.current.tear = tearRef.current;
+
+        st.current.uRel = 0;
+
+        st.current.dv = (dropRef.current > .001 && dropRef.current < .999) ? dropRef.current : null;
       }
       cut = true;
+
       knock.current = null;
-      if (mode !== 'crater') { holeRef.current = null; setSink(null); }
+      if (mode !== 'crater') {
+        holeRef.current = null; setSink(null);
+
+        if (dropRef.current >= .999) dropRef.current = 0;
+      }
     }
     const c = t - st.current.enter;
 
-    const hullAt = (rx, ry, rz) => {
+    const CAMZ = 40;
+    const hullAt = (rx, ry, rz, s, reach = 1e9) => {
       _e.set(rx, ry, rz); _m.makeRotationFromEuler(_e);
-      let min = 1e9, max = -1e9, cx = 0;
+      let low = 1e9, max = -1e9, cx = 0, cy = 0, k = 1;
+      let lowR = 1e9, cxR = 0, cyR = 0, kR = 1;
       for (const p of hull.current.pts) {
+        const near = p.length() <= reach;
         _v.copy(p).applyMatrix4(_m);
-        if (_v.y < min) { min = _v.y; cx = _v.x }
-        if (_v.y > max) max = _v.y;
+        const kk = CAMZ / (CAMZ - _v.z * s);
+        const q = _v.y * s * kk;
+        if (q < low) { low = q; cx = _v.x * s; cy = _v.y * s; k = kk }
+        if (near && q < lowR) { lowR = q; cxR = _v.x * s; cyR = _v.y * s; kR = kk }
+        if (q > max) max = q;
       }
-      return { min, max, cx, h: max - min };
+      return { low, max, cx, cy, k, h: max - low, cxR, cyR, kR, hasR: lowR < 1e8 };
     };
+
     const fit = (px) => (px * (import.meta.env.DEV && window.__gavelScale || 1) * wpu) / hull.current.ref;
-    const seat = (rx, ry, rz, s, ax, ay) => {
-      const h = hullAt(rx, ry, rz);
-      return { x: ax - h.cx * s, y: ay - h.min * s, span: h.h * s };
+    const seat = (rx, ry, rz, s, ax, ay, reach) => {
+      const h = hullAt(rx, ry, rz, s, reach);
+      const t = reach !== undefined && h.hasR ? { cx: h.cxR, cy: h.cyR, k: h.kR } : h;
+
+      return { x: ax / t.k - t.cx, y: ay / t.k - t.cy, span: h.h };
+    };
+
+    const seatMid = (rx, ry, rz, s, ax, ay) => {
+      const h = hullAt(rx, ry, rz, s);
+
+      return { x: ax, y: ay / h.k - h.cy, span: h.h };
     };
 
     const perch = () => {
       const r = pGlyph.getBoundingClientRect();
-      const s = fit(clamp(r.height * .95, 22, 30));
-      const p = toWorld(r.right - r.width * .16, r.top + r.height * .42);
-      return { ...seat(.05, .24, LEAN, s, p.x, p.y), s, rz: LEAN, rx: .05, ry: .24 };
+
+      const pf = (import.meta.env.DEV && window.__gavelPerch) || [.96, 1.0];
+      const p = toWorld(r.left + r.width * pf[0], r.top + r.height * pf[1]);
+
+      let s = fit(clamp(r.height * .95, 19, 40));
+
+      const lean = (import.meta.env.DEV && window.__gavelLean) || LEAN;
+      const prx = .05, pry = (import.meta.env.DEV && window.__gavelPerchRy) || .1;
+      let h, g;
+      for (let i = 0; i < 6; i++) {
+        g = seat(prx, pry, lean, s, p.x, p.y, TOUCH_R);
+        h = hullAt(prx, pry, lean, s);
+
+        if (vh / 2 - (g.y + h.max) / wpu >= 3) break;
+        s *= .85;
+      }
+      return { ...g, s, span: h.h, rz: lean, rx: prx, ry: pry };
     };
 
     const currentWord = () => {
@@ -266,117 +371,236 @@ function Gavel() {
       left = Math.min(left, hr.right - w * .62);
       holeLeft.current = left;
       crater.style.left = Math.round(left) + 'px';
+
       crater.style.top = Math.round(wr.top + wr.height * .56 - hr.top - crater.offsetHeight / 2) + 'px';
       crater.style.bottom = 'auto';
     };
 
     let tg = null;
     let dbg = null;
+
+    let rate = 8;
     let knockC = -1;
+    let relNow = null;
 
     if (st.current.anchorNow) { st.current.anchorNow = false; anchorHole(!intro.current); }
+
     if (mode === 'crater' && clamp((window.scrollY - vh * .03) / (vh * .5)) < .08) anchorHole(true);
 
     if (mode === 'crater') {
       const cR = crater.getBoundingClientRect();
-      const sG = fit(clamp(crater.offsetWidth * .68, 92, 208));
+
+      const sG = fit(clamp(crater.offsetWidth * 1.2, 150, 250));
       const kV = Math.max(.001, kShown.current);
+      const khV = Math.max(.001, khShown.current);
       const hole = holeRef.current = {
         cx: cR.left + cR.width / 2, cy: cR.top + cR.height / 2,
-        hx: crater.offsetWidth * kV / 2, hy: crater.offsetHeight * kV / 2,
+        hx: crater.offsetWidth * kV / 2, hy: crater.offsetHeight * kV * khV / 2,
       };
-      const ink = toWorld(hole.cx, hole.cy - hole.hy * .1);
-      const tearRim = crater.offsetWidth * .78 / 2;
-      const lip = toWorld(hole.cx + tearRim * .62, hole.cy - hole.hy * .1);
-      const pk = perch();
-      const u = clamp((window.scrollY - vh * .03) / (vh * .5));
 
-      setK(c < IMPACT ? 0 : (.78 + .57 * easeOut(clamp(u / .45))) * easeOut(clamp((c - IMPACT) / .26)));
-      let x, y, s, rx = .05, ry = .24, rz;
-
-      if (c < HOLD) {
-        ({ x, y } = pk); s = pk.s; rz = LEAN + Math.sin(t * 1.1) * .012;
-      } else if (c < HOLD + TIP) {
-        const q = (c - HOLD) / TIP; const k = q * q;
-        s = pk.s; rz = LEAN - TIP_TURN * k;
-        const p = seat(.05, .24, rz, s, pk.x + .05 * k, pk.y);
-        x = p.x; y = p.y;
-      } else if (c < IMPACT) {
-        const q = (c - HOLD - TIP) / FALL;
-        const aim = seat(.05, .24, STRIKE, sG, ink.x, ink.y);
-        s = lerp(pk.s, sG, clamp(q / .3));
-        x = lerp(pk.x, aim.x, q);
-        y = lerp(pk.y, aim.y, q * q);
-        rz = TOPPLE + SWEEP * q;
-        rx = .05; ry = .24;
-      } else if (c < IMPACT + BOUNCE) {
-        const bu = (c - IMPACT) / BOUNCE;
-        const st2 = seat(.05, .24, STRIKE, sG, ink.x, ink.y);
-        s = sG; x = st2.x; rx = .05; ry = .24;
-        rz = STRIKE + Math.sin(Math.PI * bu) * .16;
-        y = st2.y + sG * .8 * Math.sin(Math.PI * bu);
-      } else if (c < IMPACT + BOUNCE + SETTLE) {
-        const su = (c - IMPACT - BOUNCE) / SETTLE; const k = easeInOut(su);
-        s = sG; rz = lerpA(STRIKE, LIE_FLAT, k);
-        rx = lerp(.05, 1.02, k); ry = lerp(.24, .34, k);
-        const p = seat(rx, ry, rz, s, lerp(ink.x, lip.x, k), lerp(ink.y, lip.y, k));
-        x = p.x; y = p.y + s * Math.sin(k * Math.PI) * .16;
-      } else {
-        const d = clamp((u - .42) / .5);
-        const k = easeInOut(d);
-        s = sG;
-        rz = lerpA(LIE_FLAT, DIVE, k); rx = lerp(1.02, .34, k); ry = lerp(.34, .22, k);
-        const p = seat(rx, ry, rz, s, lerp(lip.x, ink.x, easeOut(clamp(d / .55))), lip.y);
-        const go = Math.pow(clamp((d - .05) / .95), 1.6);
-        const drop = (k * hole.hy * .9 + go * (p.span / wpu + hole.hy * 1.8 + 20)) * wpu;
-        dbg = { u: +u.toFixed(2), d: +d.toFixed(2), dropPx: Math.round(drop / wpu) };
-        x = p.x; y = p.y - drop;
-        setSink(go > 0 ? hole : null);
-      }
-      tg = { x, y, s, rx, ry, rz, o: 1 };
-
-      if (c >= IMPACT && st.current.struck !== st.current.enter) {
+      if (st.current.struck == null && st.current.cue != null && c - st.current.cue >= TIP + FALL) {
         st.current.struck = st.current.enter;
+        st.current.tear = tearRef.current = {
+          fx: (hole.cx - cR.left) / Math.max(1, cR.width),
+          fy: (hole.cy - cR.top) / Math.max(1, cR.height),
+          k: kV, kh: khV,
+        };
         intro.current = true;
         anchorHole();
         jolt(cyc, 'struck');
         jolt(crater, 'punch');
-        document.body.classList.add('wordlit');
       }
+      const torn = st.current.tear;
+
+      const t0 = torn
+        ? { cx: cR.left + torn.fx * cR.width, cy: cR.top + torn.fy * cR.height,
+            hy: crater.offsetHeight * torn.kh * torn.k / 2, hw: crater.offsetWidth * torn.k }
+        : { cx: hole.cx, cy: hole.cy, hy: hole.hy, hw: crater.offsetWidth * .88 };
+      const ink = toWorld(t0.cx, t0.cy - t0.hy * .1);
+
+      const lip = toWorld(t0.cx + t0.hw * .52, t0.cy + t0.hy * .38);
+      const pk = perch();
+
+      if (st.current.cue == null && !(import.meta.env.DEV && window.__gavelHold)) {
+        const f = document.getElementById('fly2');
+        const a = f && f.getAnimations && f.getAnimations()[0];
+        if (a && a.currentTime != null) {
+          const d = (a.effect && a.effect.getComputedTiming && a.effect.getComputedTiming().delay) || 0;
+
+          const flown = (+a.currentTime - d) / 1000;
+          if (flown >= 0) {
+
+            if (flown > TIP + FALL - .05) {
+              st.current.cue = -1e4;
+              st.current.uRel = 0;
+              intro.current = true;
+            } else st.current.cue = c - flown + LEAD;
+          }
+        }
+        if (st.current.cue == null && c > HOLD) st.current.cue = c;
+      }
+      const rel = c - (st.current.cue == null ? Infinity : st.current.cue);
+      relNow = rel;
+      const IMP = TIP + FALL;
+      const SETL = IMP + BOUNCE + SETTLE;
+
+      if (rel > 0) intro.current = true;
+
+      rate = rel < TIP ? 7 : rel < SETL ? 30 : 13;
+
+      const uRaw = clamp((window.scrollY - vh * .03) / (vh * .5));
+      uSm.current += (uRaw - uSm.current) * Math.min(1, dt * 15);
+      if (Math.abs(uRaw - uSm.current) < .0004) uSm.current = uRaw;
+
+      if (intro.current && rel < SETL) st.current.uRel = uSm.current;
+      const u = clamp(uSm.current - (st.current.uRel == null ? uSm.current : st.current.uRel));
+
+      landedRef.current = st.current.struck != null || rel >= SETL;
+      st.current.yLast = window.scrollY;
+      if (import.meta.env.DEV) {
+        window.__gate = { uSm: +uSm.current.toFixed(3), uRel: st.current.uRel == null ? null : +st.current.uRel.toFixed(3),
+          u: +u.toFixed(3), rel: isFinite(rel) ? +rel.toFixed(2) : rel, scr: Math.round(window.scrollY),
+          landed: landedRef.current, struck: st.current.struck != null };
+      }
+
+      const open = rel < IMP ? 0 : easeOut(clamp((rel - IMP) / .26));
+      setK(open * (1 + .3 * easeOut(clamp(u / .6))),
+        open < .001 ? 1 : .34 + 1.15 * easeOut(clamp((u - .06) / .7)));
+      let x, y, s, rx = .05, ry = .24, rz;
+      let rigid = false;
+      let tgHide = false;
+
+      if (rel < 0) {
+
+        ({ x, y } = pk); s = pk.s; rz = LEAN + Math.sin(t * 1.1) * .012;
+      } else if (rel < TIP) {
+
+        const q = rel / TIP; const k = q * (JOLT + (1 - JOLT) * q);
+        s = pk.s; rz = LEAN - TIP_TURN * k;
+        const p = seat(.05, .24, rz, s, pk.x + .05 * k, pk.y);
+        x = p.x; y = p.y;
+      } else if (rel < IMP) {
+
+        const q = (rel - TIP) / FALL;
+        const aim = seat(.05, .24, STRIKE, sG, ink.x, ink.y);
+        s = lerp(pk.s, sG, clamp(q / .3));
+        x = lerp(pk.x, aim.x, q);
+        y = lerp(pk.y, aim.y, q * q);
+
+        rz = TOPPLE + SWEEP * q;
+        rx = .05; ry = .24;
+      } else if (rel < IMP + BOUNCE) {
+
+        const bu = (rel - IMP) / BOUNCE;
+        const st2 = seat(.05, .24, STRIKE, sG, ink.x, ink.y);
+        s = sG; x = st2.x; rx = .05; ry = .24;
+        rz = STRIKE + Math.sin(Math.PI * bu) * .16;
+        y = st2.y + sG * .8 * Math.sin(Math.PI * bu);
+
+        rigid = true;
+      } else if (rel < SETL) {
+
+        const su = (rel - IMP - BOUNCE) / SETTLE; const k = easeInOut(su);
+        s = sG; rz = lerpA(STRIKE, LIE_FLAT, k);
+        rx = lerp(.05, REST_RX, k); ry = lerp(.24, REST_RY, k);
+
+        const p0 = seat(.05, .24, STRIKE, sG, ink.x, ink.y);
+        const p1 = seat(REST_RX, REST_RY, LIE_FLAT, sG, lip.x, lip.y);
+        x = lerp(p0.x, p1.x, k);
+        y = lerp(p0.y, p1.y, k) + s * Math.sin(k * Math.PI) * .16;
+        rigid = true;
+      } else {
+
+        const DROP_S = .5;
+        const dWant = inHero ? clamp((u - .42) / .5) : 1;
+
+        const dPrev = st.current.dv == null ? dropRef.current : st.current.dv;
+        const d = st.current.dv = dWant > dPrev
+          ? Math.min(dWant, dPrev + dt / DROP_S)
+          : Math.max(dWant, dPrev - dt * 2 / DROP_S);
+        dropRef.current = d;
+        const over = easeInOut(clamp(d / .46));
+
+        const go = Math.pow(clamp((d - .44) / .56), 2);
+
+        s = sG * (1 - .34 * go);
+
+        rz = LIE_FLAT + .18 * go; rx = REST_RX; ry = REST_RY;
+
+        const p = seat(REST_RX, REST_RY, LIE_FLAT, sG, lerp(lip.x, ink.x, over), lip.y);
+        rigid = true;
+
+        if (d <= .001) dropSpan.current = null;
+        if (dropSpan.current == null) dropSpan.current = p.span / wpu + hole.hy * 2 + 30;
+        const drop = go * dropSpan.current * wpu;
+        dbg = { u: +u.toFixed(2), d: +d.toFixed(2), over: +over.toFixed(2), dropPx: Math.round(drop / wpu) };
+        x = p.x; y = p.y - drop;
+
+const sy = -(p.y - drop) / wpu + vh / 2;
+
+        const under = sy > hole.cy + hole.hy + 24;
+        if (hole.cy + hole.hy < 0 || under) {
+          tgHide = true;
+
+          if (go > .25) dropRef.current = .999;
+        }
+        if (import.meta.env.DEV) window.__sinkdbg = { sy: Math.round(sy), cy: Math.round(hole.cy), hy: Math.round(hole.hy),
+          bottom: Math.round(hole.cy + hole.hy), off: hole.cy + hole.hy < 0, under };
+
+        setSink(go > .001 ? hole : null);
+      }
+      tg = { x, y, s, rx, ry, rz, o: tgHide ? 0 : 1, snap: tgHide, rigid };
+
     }
 
     if (mode === 'block') {
-      const r = block.getBoundingClientRect();
+      rate = 22;
+
+      const layoutBox = (el) => {
+        const p = el.offsetParent;
+        const pr = p ? p.getBoundingClientRect() : { left: 0, top: 0 };
+        return {
+          left: pr.left + el.offsetLeft - (p ? p.clientLeft : 0),
+          top: pr.top + el.offsetTop - (p ? p.clientTop : 0),
+          width: el.offsetWidth, height: el.offsetHeight,
+        };
+      };
+      const r = layoutBox(block);
+
       const sG = fit(clamp(r.width * .62, 130, 260));
-      const top = r.top - 3;
+
+      const top = r.top - 10;
+
       const hitPt = toWorld(r.left + r.width * BLOCK_AT, top);
       const restPt = hitPt;
       const pk = perch();
-      const rest = seat(.2, .6, REST_BLOCK, sG, restPt.x, restPt.y);
-      let x = rest.x, y = rest.y, s = sG, rx = .2, ry = .6, rz = REST_BLOCK;
+
+      const POSE = (import.meta.env.DEV && window.__pose) || {};
+      const RZ = POSE.rz ?? REST_BLOCK;
+      const RX = POSE.rx ?? REST_RX;
+      const RY = POSE.ry ?? REST_RY;
+      const rest = seatMid(RX, RY, RZ, sG, restPt.x, restPt.y);
+      let x = rest.x, y = rest.y, s = sG, rx = RX, ry = RY, rz = RZ;
       let struck = false;
 
       if (c < TRAVEL) {
+
         const u = Math.pow(c / TRAVEL, 1.5);
-        const aim = seat(.2, .6, STRIKE, sG, hitPt.x, hitPt.y);
+        const aim = seatMid(.2, .6, STRIKE, sG, hitPt.x, hitPt.y);
         const qx = (a, pc, b) => (1 - u) * (1 - u) * a + 2 * u * (1 - u) * pc + u * u * b;
         s = lerp(pk.s, sG, u);
         rx = lerp(.05, .2, u); ry = lerp(.24, .6, u);
         x = qx(pk.x, aim.x, aim.x);
         y = qx(pk.y, pk.y, aim.y);
         rz = lerpA(LEAN, STRIKE, Math.pow(u, .8)) - Math.sin(u * Math.PI) * .3;
-      } else if (c < TRAVEL + RISE) {
-        const u = (c - TRAVEL) / RISE;
-        const aim = seat(.2, .6, STRIKE, sG, hitPt.x, hitPt.y);
-        x = aim.x; s = sG; rx = .2; ry = .6;
-        rz = STRIKE + Math.sin(u * Math.PI) * .14;
-        y = aim.y + sG * .75 * Math.sin(Math.PI * u);
-      } else if (c < TRAVEL + RISE + ROLL) {
-        const u = easeInOut((c - TRAVEL - RISE) / ROLL);
-        const aim = seat(.2, .6, STRIKE, sG, hitPt.x, hitPt.y);
-        s = sG; rx = .2; ry = .6; rz = lerpA(STRIKE, REST_BLOCK, u);
-        const p = seat(rx, ry, rz, s, lerp(aim.x, rest.x, u), lerp(aim.y, rest.y, u));
-        x = p.x; y = p.y + s * Math.sin(u * Math.PI) * .1;
+      } else if (c < TRAVEL + REBOUND) {
+
+        const u = (c - TRAVEL) / REBOUND;
+        s = sG; rx = lerp(.2, RX, u); ry = lerp(.6, RY, u);
+        rz = lerpA(STRIKE, RZ, easeInOut(u));
+
+        const p = seatMid(rx, ry, rz, s, hitPt.x, hitPt.y);
+        x = p.x; y = p.y + sG * REBOUND_LIFT * Math.sin(Math.PI * u);
       } else {
         x = rest.x + Math.sin(t * .5) * .004;
         y = rest.y + Math.sin(t * .75) * .003;
@@ -386,29 +610,33 @@ function Gavel() {
       knockC = kc;
       if (knock.current) {
         const idle = kc < 0 || kc >= KNOCK;
-        if (c >= TRAVEL + RISE + ROLL && idle) { st.current.knocked = t; knock.current = null }
+
+        if (c >= TRAVEL + REBOUND && idle) { st.current.knocked = t; knock.current = null }
       }
       if (kc >= 0 && kc < KNOCK) {
-        const aim = seat(.2, .6, STRIKE, sG, restPt.x, restPt.y);
-        s = sG; x = aim.x; rx = .2; ry = .6;
-        const lift = sG * 1.1;
+
+        const SRX = .2, SRY = .6;
+        const lift = sG * .52;
+        let lw;
         if (kc < KNOCK * .45) {
-          const u = easeOut(kc / (KNOCK * .45));
-          rz = lerpA(REST_BLOCK, STRIKE, u);
-          y = lerp(rest.y, aim.y, u) + lift * u;
+
+          const u = (v => v * v * (3 - 2 * v))(kc / (KNOCK * .45));
+          rz = lerpA(RZ, STRIKE, u); rx = lerp(RX, SRX, u); ry = lerp(RY, SRY, u); lw = u;
         } else if (kc < KNOCK * .62) {
           const u = Math.pow((kc - KNOCK * .45) / (KNOCK * .17), 1.7);
-          rz = STRIKE;
-          y = lerp(rest.y + lift, aim.y, u);
+          rz = STRIKE; rx = SRX; ry = SRY; lw = 1 - u;
           struck = kc >= KNOCK * .57 && st.current.knockedHit !== st.current.knocked;
         } else {
           const u = easeInOut((kc - KNOCK * .62) / (KNOCK * .38));
-          rz = lerpA(STRIKE, REST_BLOCK, u);
-          y = lerp(aim.y, rest.y, u);
+          rz = lerpA(STRIKE, RZ, u); rx = lerp(SRX, RX, u); ry = lerp(SRY, RY, u); lw = 0;
         }
+
+        const p = seatMid(rx, ry, rz, sG, restPt.x, restPt.y);
+
+        s = sG; x = p.x; y = p.y + lift * lw;
       }
 
-      tg = { x, y, s, rx, ry, rz, o: 1 };
+      tg = { x, y, s, rx, ry, rz, o: 1, rigid: true };
 
       const arrived = c >= TRAVEL && st.current.struck !== st.current.enter;
       if (arrived || struck) {
@@ -429,7 +657,11 @@ function Gavel() {
     }
 
     if (!cur.current) cur.current = { ...tg, o: 0 };
+
+    if (tg.snap) { cur.current.o = 0; st.current.fade = false }
     if (cut) st.current.fade = true;
+
+    if (cut && throughRef.current) cur.current.o = 0;
     let hold = false;
     if (st.current.fade) {
       cur.current.o = Math.max(0, cur.current.o - dt / CUT_OUT);
@@ -437,9 +669,23 @@ function Gavel() {
       else { Object.assign(cur.current, tg, { o: 0 }); st.current.fade = false }
     }
     if (!hold) {
-      const rate = mode === 'crater' ? (c < HOLD + TIP ? 7 : c < SETTLED ? 30 : 11) : mode === 'block' ? 22 : 8;
+
       const kf = Math.min(1, dt * rate);
-      ['x', 'y', 'rx', 'ry', 'rz'].forEach((k) => { cur.current[k] += (tg[k] - cur.current[k]) * kf });
+
+      const kp = tg.rigid ? 1 : kf;
+      cur.current.x += (tg.x - cur.current.x) * kp;
+      cur.current.y += (tg.y - cur.current.y) * kp;
+
+      if (tg.rigid) {
+        cur.current.rx = tg.rx; cur.current.ry = tg.ry; cur.current.rz = tg.rz;
+      } else {
+        ['rx', 'ry'].forEach((k) => { cur.current[k] += (tg[k] - cur.current[k]) * kf });
+
+        let want = tg.rz;
+        while (want - cur.current.rz > Math.PI) want -= Math.PI * 2;
+        while (want - cur.current.rz < -Math.PI) want += Math.PI * 2;
+        cur.current.rz += (want - cur.current.rz) * kf;
+      }
       cur.current.s += (tg.s - cur.current.s) * Math.min(1, dt * 14);
       cur.current.o += (tg.o - cur.current.o) * Math.min(1, dt * 9);
     }
@@ -448,16 +694,27 @@ function Gavel() {
     group.current.position.set(cur.current.x, cur.current.y, 0);
     group.current.scale.setScalar(cur.current.s);
     group.current.rotation.set(cur.current.rx, cur.current.ry, cur.current.rz);
+
     if (import.meta.env.DEV) {
       window.__gavel = {
         mode, c, enter: st.current.enter, t, dbg, knock: +knockC.toFixed(2),
+
         tg: [tg.x, tg.y, tg.s, tg.rx, tg.ry, tg.rz, tg.o],
         op: +cur.current.o.toFixed(3),
-        impact: IMPACT,
+        impact: st.current.cue == null ? null : +(st.current.cue + TIP + FALL).toFixed(2),
+        rel: relNow == null || !isFinite(relNow) ? null : +relNow.toFixed(2),
         hole: holeLeft.current == null ? null : Math.round(holeLeft.current),
         mouth: holeRef.current ? [Math.round(holeRef.current.cx), Math.round(holeRef.current.cy), Math.round(holeRef.current.hx)] : null,
         o: cur.current.o, s: cur.current.s,
-        px: Math.round(cur.current.x / wpu + vw / 2), py: Math.round(-cur.current.y / wpu + vh / 2),
+
+        rx: cur.current.rx, ry: cur.current.ry, crz: cur.current.rz, srz: tg.rz,
+        px: cur.current.x / wpu + vw / 2, py: -cur.current.y / wpu + vh / 2,
+
+        touch: (() => {
+          const h = hullAt(cur.current.rx, cur.current.ry, cur.current.rz, cur.current.s, TOUCH_R);
+          return [Math.round((h.cxR + cur.current.x) / wpu + vw / 2),
+            Math.round(-(h.cyR + cur.current.y) / wpu + vh / 2)];
+        })(),
         marks: (() => {
           _e.set(cur.current.rx, cur.current.ry, cur.current.rz); _m.makeRotationFromEuler(_e);
           return [[1.55, 0], [-1.55, 0], [0, -2.4]].map(([qx, qy]) => {
@@ -467,6 +724,7 @@ function Gavel() {
         })(),
         box: (() => {
           _e.set(cur.current.rx, cur.current.ry, cur.current.rz); _m.makeRotationFromEuler(_e);
+
           let l = 1e9, r = -1e9, t = -1e9, b = 1e9;
           for (const q of hull.current.pts) {
             _v.copy(q).applyMatrix4(_m).multiplyScalar(cur.current.s);
@@ -477,6 +735,11 @@ function Gavel() {
           return [Math.round(l / wpu + ox), Math.round(b / wpu + oy), Math.round(r / wpu + ox), Math.round(t / wpu + oy)];
         })(),
         long: Math.round(cur.current.s * hull.current.ref / wpu),
+        hullN: hull.current.pts.length,
+        hullBad: hull.current.pts.filter((p) => !isFinite(p.x) || !isFinite(p.y) || !isFinite(p.z)).length,
+        hullRef: hull.current.ref,
+        crz: cur.current.rz, srz: tg.rz, rx: cur.current.rx, ry: cur.current.ry,
+        pxR: cur.current.x / wpu + vw / 2, pyR: -cur.current.y / wpu + vh / 2,
       };
     }
   });
@@ -521,21 +784,23 @@ function Gavel() {
 export default function GavelCanvas() {
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    const now = () => document.body.classList.add('wordlit');
-    if (window.scrollY > window.innerHeight * .3) now();
     const id = requestAnimationFrame(() => setReady(true));
-    const lit = setTimeout(now, 3200);
-    return () => { cancelAnimationFrame(id); clearTimeout(lit) };
+    return () => cancelAnimationFrame(id);
   }, []);
   if (!DISPLAY_GAVEL) return null;
   return (<>
     <div id="gavelStage" className="on" style={{ opacity: ready ? 1 : 0 }}>
-      <Canvas flat camera={{ fov: 28, near: .1, far: 200, position: [0, 0, 40] }} dpr={[1, Math.min(devicePixelRatio, 1.8)]} gl={{ antialias: true, alpha: true }}>
+
+      <Canvas flat camera={{ fov: 28, near: .1, far: 200, position: [0, 0, 40] }}
+        dpr={Math.min(3, ((typeof window !== 'undefined' && window.devicePixelRatio) || 1) * 1.5)}
+        performance={{ min: 1 }}
+        gl={{ antialias: true, alpha: true }}>
         <ambientLight intensity={.95} />
         <directionalLight color={0xFFEFCF} intensity={2.1} position={[6, 14, 18]} />
         <Gavel />
       </Canvas>
     </div>
+
     <div id="gavelTearRim" aria-hidden="true">
       <svg viewBox="0 0 120 46" preserveAspectRatio="none">
         <defs>
