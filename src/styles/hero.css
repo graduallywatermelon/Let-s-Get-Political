@@ -52,6 +52,7 @@
       align-items: start;
       justify-items: start;
       height: 1em;
+
       clip-path: inset(-.06em -.18em -.42em -.18em);
       vertical-align: baseline
     }
@@ -80,8 +81,26 @@
       padding-bottom: .42em;
       margin-bottom: -.36em;
       position: relative;
+
       overflow: visible;
       width: max-content
+    }
+
+    .mega .line3>.up {
+      opacity: 0;
+      transition: opacity .55s ease .05s
+    }
+
+    body.hero-lit .mega .line3>.up {
+      opacity: 1
+    }
+
+    #cycleWrap .w {
+      opacity: 0
+    }
+
+    #cycleWrap .w:first-child {
+      opacity: 1
     }
 
     #gavelCrater {
@@ -89,8 +108,9 @@
       left: 100%;
       right: auto;
       bottom: .18em;
-      width: 1.02em;
-      height: .40em;
+
+      width: 1.16em;
+      height: .30em;
       pointer-events: none;
       overflow: visible
     }
@@ -102,7 +122,8 @@
       width: 100%;
       height: 100%;
       overflow: visible;
-      transform: scale(var(--k, 0));
+
+      transform: scale(var(--k, 0), calc(var(--k, 0) * var(--kh, 1)));
       transform-origin: 50% 50%
     }
 
@@ -124,8 +145,8 @@
     }
 
     #gavelCrater .wall {
-      fill: #9A8F74;
-      opacity: .5
+      fill: #8C8268;
+      opacity: .3
     }
 
     #gavelCrater .lip {
@@ -142,8 +163,8 @@
     }
 
     #gavelCrater .cracks path {
-      stroke: rgba(27, 36, 50, .17);
-      stroke-width: .45;
+      stroke: rgba(27, 36, 50, .3);
+      stroke-width: .5;
       fill: none;
       stroke-linecap: round
     }
@@ -195,32 +216,6 @@
       100% {
         opacity: 0;
         transform: scale(3) translateY(-.06em)
-      }
-    }
-
-    .mega .line3 .up {
-      opacity: 0
-    }
-
-    body.wordlit .mega .line3 .up {
-      opacity: 1;
-      animation: wordSlam .5s cubic-bezier(.2, .9, .3, 1.08) both
-    }
-
-    @keyframes wordSlam {
-      0% {
-        transform: scale(1.16);
-        transform-origin: 0 100%;
-        filter: blur(1px)
-      }
-
-      55% {
-        transform: scale(.985)
-      }
-
-      100% {
-        transform: scale(1);
-        filter: blur(0)
       }
     }
 

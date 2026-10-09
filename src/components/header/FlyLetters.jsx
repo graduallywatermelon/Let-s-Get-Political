@@ -9,10 +9,14 @@ export default function FlyLetters() {
     if (!brandEl || !megaEl) return;
     const flies = [...document.querySelectorAll('.fly')];
     let introDone = false;
-    const revealHero = () => document.querySelectorAll('.mega .up').forEach((el, i) => {
-      el.style.transition = 'transform 1.05s cubic-bezier(.2,.9,.2,1) ' + (i * 110) + 'ms';
-      el.style.transform = 'translateY(0)';
-    });
+
+    const revealHero = () => {
+      document.body.classList.add('hero-lit');
+      document.querySelectorAll('.mega .up').forEach((el, i) => {
+        el.style.transition = 'transform 1.05s cubic-bezier(.2,.9,.2,1) ' + (i * 110) + 'ms';
+        el.style.transform = 'translateY(0)';
+      });
+    };
     const inHero = () => {
       const r = document.querySelector('.hero').getBoundingClientRect();
       return r.bottom > innerHeight * .35;
@@ -46,7 +50,8 @@ export default function FlyLetters() {
           { transform: `translate(${dx}px,${dy}px) scale(${k}) rotate(0deg)`, color: 'var(--gold)', opacity: 0 },
         ];
         el.style.display = 'block';
-        const anim = el.animate(arc, { duration: 1220, delay: 340 + (2 - i) * 115, easing: 'cubic-bezier(.5,.02,.28,1)', fill: 'both' });
+
+        const anim = el.animate(arc, { duration: 1780, delay: 340 + (2 - i) * 115, easing: 'cubic-bezier(.5,.02,.28,1)', fill: 'both' });
         anim.onfinish = () => { el.style.display = 'none' };
       });
     };
@@ -60,6 +65,7 @@ export default function FlyLetters() {
       const go = () => {
         launchFlights();
         t1 = setTimeout(() => {
+          document.body.classList.add('hero-lit');
           document.querySelectorAll('.mega .up').forEach((el, i) => {
             el.style.transition = 'transform 1s cubic-bezier(.2,.9,.2,1) ' + (i * 130) + 'ms';
             el.style.transform = 'translateY(0)';
