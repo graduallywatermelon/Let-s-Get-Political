@@ -1,0 +1,957 @@
+{
+  "madeOn": "2026-12-12T15:52:52.865Z",
+  "orgLabels": {
+    "un": "United Nations",
+    "uk": "United Kingdom",
+    "eu": "European Union",
+    "de": "Germany"
+  },
+  "bills": [
+    {
+      "id": 1,
+      "org": "un",
+      "orgLabel": "United Nations",
+      "ref": "res. A/81/L.7",
+      "name": "Ocean Treaty — deep-sea mining moratorium, Art. 4",
+      "desc": "A ten-year pause on prospecting licences in the Clarion-Clipperton Zone, conditional on an independent review of the sediment-plume data. Nauru and Kiribati have both entered dissents.",
+      "dueLabel": "closes Fri 19 Sep, 22:00 GMT",
+      "openDays": 2,
+      "baseAyes": 18402,
+      "baseNoes": 7539,
+      "sponsor": "Nauru, Kiribati on behalf of the Pacific Small Island Developing States",
+      "procedure": "General Assembly · Second Committee",
+      "reading": "Second reading scheduled",
+      "summaryLead": "A ten-year pause on all deep-sea prospecting licences in the Clarion-Clipperton Zone, held in place until an independent panel has reviewed the sediment-plume data and reported back to the Assembly.",
+      "bullets": [
+        "Licence freeze applies to prospecting only — existing contractual arrangements are ring-fenced.",
+        "The review panel is independent of the Authority and funded by assessed contributions, not voluntary pledges.",
+        "Two states have entered formal dissents; both objections stay attached to every vote cast after theirs."
+      ],
+      "clauses": [
+        {
+          "no": 1,
+          "label": "Article 1",
+          "heading": "Scope",
+          "paragraphs": [
+            "This resolution applies to prospecting for polymetallic nodules in the Clarion-Clipperton Zone beyond national jurisdiction, and to any sponsorship of such activity by a State Party."
+          ]
+        },
+        {
+          "no": 2,
+          "label": "Article 2",
+          "heading": "Moratorium",
+          "paragraphs": [
+            "States shall not sponsor new applications for exploration licences for a period of ten years from adoption, and shall withdraw any application pending before the Legal and Technical Commission during that period.",
+            "This article is without prejudice to tests of environmental management systems approved by the Council before 2025."
+          ]
+        },
+        {
+          "no": 3,
+          "label": "Article 3",
+          "heading": "Independent review",
+          "paragraphs": [
+            "An expert panel appointed by the Secretary-General shall report to the Assembly at its eighty-third and eighty-fifth sessions on sediment-plume dispersion, benthic recovery rates, and the sufficiency of existing monitoring protocols."
+          ]
+        },
+        {
+          "no": 4,
+          "label": "Article 4",
+          "heading": "Trigger for release",
+          "paragraphs": [
+            "The moratorium lifts early only if the panel finds, by a two-thirds majority of its members, that monitoring data meet the thresholds set in the annex — an evidentiary bar, deliberately set high.",
+            "Nauru and Kiribati have both entered dissents to this article, contending that no threshold agreed before the review begins can bind the review itself."
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "org": "uk",
+      "orgLabel": "United Kingdom",
+      "ref": "HL Bill 92",
+      "name": "Digital Rights & Algorithms Bill",
+      "desc": "Feed-ranking on accounts registered to under-18s becomes auditable, and Ofcom gets the power to actually demand the audit. What's left to argue about is who pays for the auditors.",
+      "dueLabel": "closes 21 Sep, 17:00 GMT",
+      "openDays": 4,
+      "baseAyes": 9144,
+      "baseNoes": 6602,
+      "sponsor": "House of Lords · Minister of State, Department for Science, Innovation and Technology",
+      "procedure": "Parliament at Westminster · Lords, first reading",
+      "reading": "Committee stage pending",
+      "summaryLead": "Makes the feed-ranking systems served to accounts registered to under-18s auditable by law, and gives Ofcom a direct power to demand the audit — with the argument now squarely about who pays for the auditors.",
+      "bullets": [
+        "Audits are unannounced and run on live systems, not test environments.",
+        "Ofcom may publish the findings even where the platform objects.",
+        "The cost model is deliberately left to amendment; both levies and direct charging are on the table."
+      ],
+      "clauses": [
+        {
+          "no": 1,
+          "label": "Clause 1",
+          "heading": "Auditable ranking",
+          "paragraphs": [
+            "A regulated service whose ranking of content is personalised must maintain records sufficient to reconstruct, for any seven-day period, why a given item was ranked as it was for an account registered to a person under 18."
+          ]
+        },
+        {
+          "no": 2,
+          "label": "Clause 2",
+          "heading": "Ofcom demand power",
+          "paragraphs": [
+            "Ofcom may by notice require a provider to conduct an audit against the code, or to permit an approved auditor access. Failure to comply is a contempt-style offence triable without proof of intent."
+          ]
+        },
+        {
+          "no": 3,
+          "label": "Clause 3",
+          "heading": "Publication",
+          "paragraphs": [
+            "Ofcom may publish the summary of any audit conducted under Clause 2 notwithstanding any objection by the provider, redacted only for commercially sensitive detail that bears no on the finding."
+          ]
+        },
+        {
+          "no": 4,
+          "label": "Clause 4",
+          "heading": "Funding",
+          "paragraphs": [
+            "The Secretary of State may by regulations impose a levy on services in scope to fund the audit function. The rate, and whether small publishers are carved out, stand reserved for committee."
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "org": "eu",
+      "orgLabel": "European Union",
+      "ref": "COM(2026) 341",
+      "name": "Housing First Amendment Directive",
+      "desc": "Member states would treat emergency bed-nights as a last resort and publish an exit plan against them. Ireland and Portugal applied early; France abstained at committee, oddly.",
+      "dueLabel": "closes 23 Sep, 20:00 CET",
+      "openDays": 6,
+      "baseAyes": 31655,
+      "baseNoes": 6508,
+      "sponsor": "European Commission · file 2026/0184(COD)",
+      "procedure": "Ordinary legislative procedure · committee report stage",
+      "reading": "Report stage · trilogue anticipated",
+      "summaryLead": "Emergency bed-nights become a measure of last resort in Union housing policy, and every member state must publish a dated exit plan against them. Ireland and Portugal applied the framework early; France abstained at committee.",
+      "bullets": [
+        "“Last resort” is defined: no overnight stay without a documented attempt at settled placement within 30 days.",
+        "Exit plans are national but peer-reviewed; the Commission publishes a compliance column each spring.",
+        "Funding front-loads conversion spend to the Member States with the highest bed-night counts."
+      ],
+      "clauses": [
+        {
+          "no": 1,
+          "label": "Article 1",
+          "heading": "Subject matter",
+          "paragraphs": [
+            "This Directive lays down minimum requirements for emergency accommodation in national housing policy, and the reporting obligations attaching to it."
+          ]
+        },
+        {
+          "no": 2,
+          "label": "Article 4",
+          "heading": "Last resort",
+          "paragraphs": [
+            "Member States shall provide that no person is accommodated in emergency sleeping arrangements unless a documented attempt at settled placement has been made within the preceding thirty days and either failed or is imminent."
+          ]
+        },
+        {
+          "no": 3,
+          "label": "Article 6",
+          "heading": "Exit plans",
+          "paragraphs": [
+            "Each Member State shall publish, by 30 April annually, a national exit plan with dated milestones for retiring emergency bed-night capacity, together with an account of the previous year’s performance against it."
+          ]
+        },
+        {
+          "no": 4,
+          "label": "Article 9",
+          "heading": "Peer review",
+          "paragraphs": [
+            "Exit plans are examined by a committee of member-state representatives chaired by the Commission. Findings are advisory but public — the record, not the sanction, does the work here."
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "org": "de",
+      "orgLabel": "Germany",
+      "ref": "BT Drs 20/11842",
+      "name": "Youth Quota in Legislative Committees Act",
+      "desc": "Land committees would need at least one member under thirty. The coalition whips are two votes short and the CDU has started counting defectors out loud.",
+      "dueLabel": "extended — now closes 2 Oct, 18:00 CET",
+      "openDays": 9,
+      "baseAyes": 4910,
+      "baseNoes": 5744,
+      "sponsor": "Bundesrat initiative · Drs 20/11842",
+      "procedure": "German Bundestag · lead committee Interior",
+      "reading": "First deliberation concluded",
+      "summaryLead": "Committees of the Land legislatures would need at least one member under the age of thirty. The arithmetic is live: the coalition is two votes short and the CDU has begun counting defectors out loud.",
+      "bullets": [
+        "The quota binds committees, not plenaries — chamber composition is left to the Land constitutions.",
+        "Transition runs to 2031; three Lands already satisfy it unaided.",
+        "Two known coalition defections would still leave the bill short without opposition votes."
+      ],
+      "clauses": [
+        {
+          "no": 1,
+          "label": "§ 1",
+          "heading": "Grundsatz",
+          "paragraphs": [
+            "Ausschüsse der Landtage müssen mindestens ein Mitglied haben, das bei seiner Bestellung das dreißigste Lebensjahr noch nicht vollendet hat."
+          ]
+        },
+        {
+          "no": 2,
+          "label": "§ 2",
+          "heading": "Übergangsfrist",
+          "paragraphs": [
+            "Die Pflicht gilt für alle Ausschüsse, die nach dem 1. Januar 2031 bestellt werden. Landesverfassungen bleiben unberührt."
+          ]
+        },
+        {
+          "no": 3,
+          "label": "§ 3",
+          "heading": "Berichtspflicht",
+          "paragraphs": [
+            "Die Landesregierungen berichten dem Landtag alle zwei Jahre über die Umsetzung. Der Bericht ist zu veröffentlichen."
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "org": "un",
+      "orgLabel": "United Nations",
+      "ref": "ITU-D/26/CRCDT-3",
+      "name": "Digital Commons Compact — connectivity as public good",
+      "desc": "Connectivity treated as a public good, with a small levy on transit payloads funding maintenance rather than new builds. Drafted quietly by the secretariat, then leaked in full.",
+      "dueLabel": "closes 28 Sep, 22:00 GMT",
+      "openDays": 12,
+      "baseAyes": 15338,
+      "baseNoes": 7580,
+      "sponsor": "ITU-D Secretariat · document ITU-D/26/CRCDT-3",
+      "procedure": "Development Sector Consultative Committee · draft tabled in full",
+      "reading": "Open for co-signature",
+      "summaryLead": "Treats connectivity as a public good and funds maintenance of existing networks — not new builds — through a small levy on transit payloads crossing a member’s territory. Drafted quietly by the secretariat, then leaked in full.",
+      "bullets": [
+        "Levy applies at transit points, collected by operators, remitted to a maintenance window fund.",
+        "No new construction is eligible — a deliberate answer to a decade of funded-but-abandoned builds.",
+        "The draft entered the record without an attribution chain; its authorship is itself part of the argument."
+      ],
+      "clauses": [
+        {
+          "no": 1,
+          "label": "Principle I",
+          "heading": "Public good",
+          "paragraphs": [
+            "Meaningful connectivity, measured at 100 Mbps symmetrical and 20 ms latency, is treated as a public good necessary to the exercise of every other right recognised in the constituent instruments."
+          ]
+        },
+        {
+          "no": 2,
+          "label": "Article 3",
+          "heading": "Transit levy",
+          "paragraphs": [
+            "Member States may authorise operators to apply a charge not exceeding EUR 0.15 per terabyte of transit payload crossing their territory, remitted monthly to the Maintenance Window Fund."
+          ]
+        },
+        {
+          "no": 3,
+          "label": "Article 4",
+          "heading": "Maintenance only",
+          "paragraphs": [
+            "Disbursement from the Fund is restricted to maintenance, repair and hardening of existing infrastructure. Proposals for new construction are ineligible, however meritorious."
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "org": "eu",
+      "orgLabel": "European Union",
+      "ref": "COM(2026) 128 rev.\n                      2",
+      "name": "AI Liability Directive — burden of proof, Art. 7",
+      "desc": "Would shift the burden onto suppliers to prove their system <em>didn't</em> cause the harm claimed. Insurers hate it; the consumer bloc says eleven years is long enough.",
+      "dueLabel": "report stage &middot; closes 30 Sep, 20:00 CET",
+      "openDays": 15,
+      "baseAyes": 12874,
+      "baseNoes": 7903,
+      "sponsor": "Internal Market and Consumer Protection · COM(2026) 128 rev. 2",
+      "procedure": "European Parliament · report stage",
+      "reading": "Report stage · closes 30 Sep",
+      "summaryLead": "Shifts the burden onto suppliers of automated systems to prove their system did not cause the harm claimed in civil proceedings — insurers hate it; the consumer bloc says eleven years is long enough.",
+      "bullets": [
+        "Rebuttable presumption of causation once damage and a plausible defect are shown.",
+        "Disclosure order: a claimant reaches the technical file through the court, not through negotiation.",
+        "SME defence cap was inserted at committee and is expected to reopen in trilogue."
+      ],
+      "clauses": [
+        {
+          "no": 1,
+          "label": "Article 4",
+          "heading": "Duty to publish impact data",
+          "paragraphs": [
+            "Providers of high-risk systems shall publish, quarterly, the incident and severity data they already hold under sectoral regulation. Trade-secret redactions require reasons, stated in writing."
+          ]
+        },
+        {
+          "no": 2,
+          "label": "Article 7",
+          "heading": "Presumed causation",
+          "paragraphs": [
+            "Where a claimant demonstrates damage and presents facts sufficient to suggest a defect or a breach of duty, the system is presumed to have caused the damage unless the provider proves otherwise on the balance of evidence."
+          ]
+        },
+        {
+          "no": 3,
+          "label": "Article 9",
+          "heading": "Enforcement",
+          "paragraphs": [
+            "Member States designate an authority with investigative powers for cross-border cases. Fines attach to breaches of Article 4; the causation presumption needs no regulator at all."
+          ]
+        }
+      ]
+    }
+  ],
+  "ledger": [
+    {
+      "id": "L-01",
+      "person": "The Chancellor of the Exchequer",
+      "role": "HM Treasury",
+      "org": "uk",
+      "thenDate": "14 March",
+      "thenQuote": "We will not, under any circumstance, widen student fees.",
+      "thenSrcs": [
+        {
+          "label": "Hansard vol. 812, col. 447",
+          "url": "https://hansard.parliament.uk/"
+        },
+        {
+          "label": "Timestamped video · 00:41:12",
+          "url": "https://www.youtube.com/@channel4news"
+        }
+      ],
+      "nowDate": "29 July",
+      "nowQuote": "A necessary modernisation of graduate contributions.",
+      "nowTag": "Reversal",
+      "nowSrcs": [
+        {
+          "label": "Committee evidence FEB 214, Q7",
+          "url": "https://committees.parliament.uk/committee/158/treasury-committee/"
+        },
+        {
+          "label": "Division record: aye — fee cap lifted",
+          "url": "https://divisionsexplorer.org.uk/"
+        }
+      ],
+      "context": "The March refusal was delivered as an answer on higher-education funding and used the exact words “under any circumstance”. The July statement accompanied the amendment lifting the graduate contribution cap. No intervening consultation changed the underlying cost modelling.",
+      "status": "verified",
+      "checks": 1284
+    },
+    {
+      "id": "L-02",
+      "person": "Rapporteur on the Digital Services Budget",
+      "role": "European Parliament · ITRE",
+      "org": "eu",
+      "thenDate": "2 February",
+      "thenQuote": "No file under this rapporteurship will see its enforcement budget trimmed. I stake the mandate on it.",
+      "thenSrcs": [
+        {
+          "label": "Committee floor speech · transcript 02/02",
+          "url": "https://www.europarl.europa.eu/committees/en/home"
+        }
+      ],
+      "nowDate": "11 February",
+      "nowQuote": "The enforcement line is reallocated to the innovation facility, at the Commission’s request.",
+      "nowTag": "Reversal",
+      "nowSrcs": [
+        {
+          "label": "Amendment 44 · tabled text",
+          "url": "https://www.europarl.europa.eu/RegData/etudes/ABOUT/en/homepage_en.pdf"
+        }
+      ],
+      "context": "Nine days between the pledge and the amendment, which moved EUR 340m from enforcement to a facility with no spending criteria drafted yet. The rapporteur maintains the pledge was about the line item, not the total.",
+      "status": "verified",
+      "checks": 651
+    },
+    {
+      "id": "L-03",
+      "person": "Federal Minister for Digital Infrastructure",
+      "role": "Bundesministerium",
+      "org": "de",
+      "thenDate": "21 November",
+      "thenQuote": "Rural coverage guarantees will not be weakened in the coalition’s lifetime. That was the agreement, and it stands.",
+      "thenSrcs": [
+        {
+          "label": "Federal press conference · transcript",
+          "url": "https://www.bundesregierung.de/"
+        }
+      ],
+      "nowDate": "3 June",
+      "nowQuote": "Coverage obligations must remain technology-open and proportionate.",
+      "nowTag": "Quiet dilution",
+      "nowSrcs": [
+        {
+          "label": "Ministry draft, § 67 (rewritten)",
+          "url": "https://www.gesetze-im-internet.de/"
+        }
+      ],
+      "context": "The June redraft replaced fixed rural percentage floors with a proportionality test. No press release announced it; the change was visible only in the ref text — which is why it is on this page.",
+      "status": "verified",
+      "checks": 402
+    },
+    {
+      "id": "L-04",
+      "person": "Chair, Committee on Delegated Powers",
+      "role": "House of Lords",
+      "org": "uk",
+      "thenDate": "9 May",
+      "thenQuote": "Any delegated power this size deserves the affirmative procedure. I would be surprised if any minister disagreed.",
+      "thenSrcs": [
+        {
+          "label": "Committee report, para 18",
+          "url": "https://www.parliament.uk/"
+        }
+      ],
+      "nowDate": "27 June",
+      "nowQuote": "The explanatory notes make the negative procedure proportionate in this instance.",
+      "nowTag": "Reversal",
+      "nowSrcs": [
+        {
+          "label": "Ministerial statement · written",
+          "url": "https://www.thegazette.co.uk/"
+        }
+      ],
+      "context": "The ministerial statement the Chair endorsed in June is not, on its face, affirmative-procedure wording — it argues the negative procedure suffices. Whether that is a reversal or a misprint is exactly what the debate below is for.",
+      "status": "review",
+      "checks": 96
+    }
+  ],
+  "amendments": [
+    {
+      "billId": 1,
+      "clause": "Article 4",
+      "author": "Delegate for Fiji",
+      "at": "2026-09-05T09:14:00+05:30",
+      "wording": "Delete “by a two-thirds majority of its panel members” and substitute “by simple majority, with any dissenting member entitled to append a statement of dissent to the finding”.",
+      "rationale": "A two-thirds bar inside an unelected panel is a moratorium that never ends. Simple majority with recorded dissent keeps the evidentiary standard but returns the veto to politics.",
+      "supports": 214,
+      "status": "On the floor"
+    },
+    {
+      "billId": 1,
+      "clause": "Article 2",
+      "author": "Observer for the International Seabed Authority",
+      "at": "2026-09-06T18:40:00+05:30",
+      "wording": "After “withdraw any application pending”, insert “unless the applicant has already conducted a full environmental baseline study certified under regulation 35”.",
+      "rationale": "Sponsors who did the expensive science first should not be treated identically to those who skipped it. The carve-out rewards exactly the behaviour the moratorium is trying to buy.",
+      "supports": 96,
+      "status": "Awaiting committee"
+    },
+    {
+      "billId": 3,
+      "clause": "Article 6",
+      "author": "Rapporteur’s office (draft)",
+      "at": "2026-09-04T14:05:00+05:30",
+      "wording": "Add after paragraph 1: “An exit plan that slips by more than twelve months on any milestone triggers a mandatory peer review at the next sitting of the committee.”",
+      "rationale": "Publication without consequence is a press release. This attaches an automatic consequence to slippage without inventing a new sanction.",
+      "supports": 173,
+      "status": "Seconded"
+    }
+  ],
+  "comments": [
+    {
+      "ref": "bill:1",
+      "author": "P. Mali",
+      "at": "2026-09-07T11:02:00+05:30",
+      "text": "The dissent states are right about Art. 4 — whoever sets the threshold before the science is in controls the science. Support the Fiji amendment."
+    },
+    {
+      "ref": "bill:1",
+      "author": "K. Osei",
+      "at": "2026-09-07T15:44:00+05:30",
+      "text": "Ten years is a generation of licences either way. If the panel clears early, that should be celebrated, not treated as a capture risk."
+    },
+    {
+      "ref": "bill:3",
+      "author": "Delegate for Portugal",
+      "at": "2026-09-06T10:18:00+05:30",
+      "text": "We applied the framework in January. Bed-nights down 34% in Lisbon alone — the exit-plan format is workable as drafted."
+    },
+    {
+      "ref": "bill:3",
+      "author": "Anonymous rapporteur",
+      "at": "2026-09-08T19:57:00+05:30",
+      "text": "The French abstention had nothing to do with Art. 6 and everything to do with the spring publication calendar. Read the committee minutes before reading the press release."
+    },
+    {
+      "ref": "bill:4",
+      "author": "Zugereist",
+      "at": "2026-09-08T08:30:00+05:30",
+      "text": "Binding committees but not plenaries is the clever part — it survives the competence challenge and still moves who actually drafts legislation."
+    },
+    {
+      "ref": "bill:6",
+      "author": "Consumer bloc proxy",
+      "at": "2026-09-09T12:12:00+05:30",
+      "text": "Eleven years of “wait for the study”. Art. 7 finally makes the side with all the data prove something."
+    },
+    {
+      "ref": "bill:6",
+      "author": "Insurance correspondent",
+      "at": "2026-09-09T16:05:00+05:30",
+      "text": "Rebuttable presumptions that the defendant can only rebut with the plaintiff’s evidence are how you quietly socialise defence costs. Watch the SME cap reopen."
+    },
+    {
+      "ref": "ledger:L-01",
+      "author": "Hansard regular",
+      "at": "2026-09-03T09:21:00+05:30",
+      "text": "The March quote is complete as printed — col. 447 includes the “under any circumstance” framing in her own interruption, not the questioner’s words."
+    },
+    {
+      "ref": "ledger:L-01",
+      "author": "Constituency organiser",
+      "at": "2026-09-03T13:48:00+05:30",
+      "text": "Context cuts both ways: the July statement is about graduate contributions, which March explicitly excluded. The pairing is fair, but say so precisely."
+    },
+    {
+      "ref": "ledger:L-02",
+      "author": "Committee watcher",
+      "at": "2026-09-05T17:30:00+05:30",
+      "text": "The floor speech and the amendment are only nine days apart. That is not a reversal over months — it is four sitting days of arithmetic catching up with rhetoric."
+    }
+  ],
+  "wiretap": {
+    "feed": [
+      {
+        "id": "mansa-body",
+        "kind": "street",
+        "country": "India · Punjab",
+        "code": "IN",
+        "place": "Mansa",
+        "filed": "2026-10-27T21:15:00+05:30",
+        "headline": "The coffin, the road, and three names in a case file",
+        "standfirst": "A family sat with their son’s body on the Sirsa–Mansa road and asked for an FIR. Police took the body away, and took Lakha Sidhana, Bhana Sidhu and Mohanjit Sheron with it.",
+        "body": [
+          "Daljit Singh, 35, of Bhamme Kalan, was believed to have died of a drug overdose on 26 October. His family refused cremation, blocked the Sirsa–Mansa road and demanded a case against the dealers he had named. On Tuesday the police removed the coffin from the protest; a video shows a man held by his hair as the body is carried off, and the body was later moved under guard to AIIMS Bathinda. Three police personnel were injured in the scuffle that followed, and three protesters have been booked.",
+          "Among those detained were the protest leaders Lakha Sidhana, Bhana Sidhu and Mohanjit Sheron. The police line is that the cause of death is still under investigation and that they are “appealing” to the family to consent to a post-mortem. Bikram Singh Majithia of the Shiromani Akali Dal posted the footage with the line that snatching a body and driving off was “a grave insult to the deceased”, and recalled 1984. It is the second time in a fortnight that Mansa has closed its roads over a death: Parvinder Singh Jhota was shot dead on 13 October."
+        ],
+        "figures": [
+          [
+            "27 Oct",
+            "coffin taken from the road"
+          ],
+          [
+            "3",
+            "protest leaders detained"
+          ],
+          [
+            "AIIMS",
+            "Bathinda, under guard"
+          ]
+        ],
+        "srcs": [
+          {
+            "label": "ThePrint / PTI — police take the body away",
+            "url": "https://theprint.in/india/opposition-slams-punjab-police-for-taking-mans-body-away-as-family-sits-in-protest/3083322/"
+          },
+          {
+            "label": "Babushahi — Sidhana, Sidhu and Sheron detained",
+            "url": "https://www.babushahi.com/view-news.php?id=228914"
+          },
+          {
+            "label": "NDTV — “Police snatched the body”",
+            "url": "https://www.ndtv.com/india-news/police-snatched-body-opposition-targets-bhagwant-mann-over-drug-death-in-punjab-12244801"
+          },
+          {
+            "label": "NewsDrum — the coffin and the drag on the Mansa road",
+            "url": "https://www.newsdrum.in/national/punjab-police-snatch-daljit-singhs-coffin-drag-sikh-man-by-hair-on-mansa-road-12759177"
+          }
+        ]
+      },
+      {
+        "id": "israel-knesset",
+        "kind": "vote",
+        "country": "Israel",
+        "code": "IL",
+        "place": "Jerusalem",
+        "filed": "2026-10-28T01:40:00+03:00",
+        "headline": "Israel votes, and the exit polls hand it to nobody",
+        "standfirst": "Turnout of 77.7%, the highest since 1999, and three broadcasters agreeing on a split: 50 for Netanyahu, 53 for Eisenkot’s camp, 17 who will not join either.",
+        "body": [
+          "The exit polls published at 22:00 by Kan 11, Channel 13 and N12 gave the outgoing Netanyahu bloc 50 seats and the opposition camp gathered around Gadi Eisenkot’s Yashar and Naftali Bennett’s Together 52–53, with Arab-led lists on 17–18 and no party on its own above 25. Sixty-one of 120 is a majority; on these numbers the prime minister’s camp is one or two seats short of blocking it, and the kingmaker seats belong to people who have ruled out serving under him. Likud led the first sliver of the real count — 26.44% of the valid votes in the CEC’s first 128 polling stations — against 18.80% for Yashar.",
+          "This is the first election held since 7 October 2023 and since the February war with Iran, and Netanyahu’s political survival, not his policy record, was the question on the ballot. The double envelopes of soldiers, hospital patients, diplomats and prisoners are counted over the following days and have moved single mandates before; the Central Elections Committee publishes its final result within eight days. Until then, every seat number on this page is a projection with a source, not an outcome."
+        ],
+        "figures": [
+          [
+            "50 / 53",
+            "Netanyahu bloc vs opposition, exit polls"
+          ],
+          [
+            "77.7%",
+            "turnout, highest since 1999"
+          ],
+          [
+            "61",
+            "seats needed of 120"
+          ]
+        ],
+        "srcs": [
+          {
+            "label": "Reuters — exit polls show deadlock",
+            "url": "https://www.reuters.com/world/middle-east/netanyahus-political-survival-line-israel-votes-2026-10-27/"
+          },
+          {
+            "label": "Al Jazeera — no clear winner",
+            "url": "https://www.aljazeera.com/news/2026-10-27/exit-polls-following-israeli-elections-indicate-no-clear-winner"
+          },
+          {
+            "label": "Votendi — exit polls and the first CEC files",
+            "url": "https://votendi.com/israel-election-2026-live-results-knesset-seats/"
+          },
+          {
+            "label": "CNBC — war, security and the coalition maths",
+            "url": "https://www.cnbc.com/2026-10-26/israel-election-netanyahu-iran-gaza-palestine.html"
+          }
+        ]
+      },
+      {
+        "id": "brazil-runoff",
+        "kind": "vote",
+        "country": "Brazil",
+        "code": "BR",
+        "place": "Brasília",
+        "filed": "2026-10-26T06:30:00+02:00",
+        "headline": "Lula turns a first-round defeat into a fourth term",
+        "standfirst": "Flávio Bolsonaro won the opening round and lost the runoff. The TSE closed the count at 23:26 Brasília time and the concession never arrived.",
+        "body": [
+          "With every polling section processed, the Superior Electoral Court put Luiz Inácio Lula da Silva on 64,256,232 votes — 51.79% of the valid ballots — against 59,826,041 (48.21%) for Flávio Bolsonaro. It is the first time since Brazil returned to direct elections in 1989 that a president has won the runoff after losing the first round: on 4 October Bolsonaro led 47.03% to 45.16%.",
+          "Datafolha called the race at 20:46 Brasília time, while the official feed was still tabulating. Bolsonaro declined to concede that night and left his camp to argue, without evidence, about the electronic ballot. Lula inherits a National Congress rebuilt in the same week, a president-elect in Washington watching the Amazon, and a mandate of 3.6 million votes in the most polarised count since 2018."
+        ],
+        "figures": [
+          [
+            "51.79%",
+            "Lula, share of valid votes"
+          ],
+          [
+            "48.21%",
+            "Flávio Bolsonaro"
+          ],
+          [
+            "100%",
+            "TSE polling sections processed"
+          ]
+        ],
+        "srcs": [
+          {
+            "label": "The Guardian — second round results",
+            "url": "https://www.theguardian.com/world/ng-interactive/2026/oct/25/brazil-election-2026-live-second-round-results"
+          },
+          {
+            "label": "CNBC — Lula wins fourth term",
+            "url": "https://www.cnbc.com/2026-10-26/brazil-lula-win-presidential-election-runoff-vote.html"
+          },
+          {
+            "label": "TSE count, preserved by Votendi",
+            "url": "https://votendi.com/brazil-runoff-2026-live-results/"
+          },
+          {
+            "label": "Wikipedia — 2026 Brazilian general election",
+            "url": "https://en.wikipedia.org/wiki/2026_Brazilian_general_election"
+          }
+        ]
+      },
+      {
+        "id": "serbia-assembly",
+        "kind": "vote",
+        "country": "Serbia",
+        "code": "RS",
+        "place": "Belgrade",
+        "filed": "2026-10-25T22:10:00+02:00",
+        "headline": "Twelve years of Vučić end with a students’ majority",
+        "standfirst": "A protest list that existed on paper a year ago took 53% of the vote and a projected 141 of 250 seats. The man who called the election conceded before dawn.",
+        "body": [
+          "With 96.9% of polling stations reported, the Republic Electoral Commission put \"Student List — Students Win\" on 53% and the SNS-led \"Aleksandar Vučić — United Serbia\" on 38.8%. The final CeSID–Ipsos projection seats them 141 to 103, with no other list clearing the threshold apart from national-minority parties. Turnout reached 68.87% — roughly ten points above 2023 and the highest in decades.",
+          "The vote was snap-called on 9 September, an attempt to break an exhausted street movement that began after the Novi Sad railway canopy collapse of November 2024. It instead handed that movement the government. Vučić conceded on election night; the EU’s first message to the incoming cabinet was that the door is open."
+        ],
+        "figures": [
+          [
+            "53%",
+            "Student List, valid votes"
+          ],
+          [
+            "141",
+            "projected seats of 250"
+          ],
+          [
+            "68.87%",
+            "turnout"
+          ]
+        ],
+        "srcs": [
+          {
+            "label": "Reuters — Vučić concedes defeat",
+            "url": "https://www.reuters.com/world/europe/serbia-votes-students-seek-unseat-vucic-snap-election-2026-10-25/"
+          },
+          {
+            "label": "Politico — a landslide for the students",
+            "url": "https://www.politico.eu/article/serbia-aleksandar-vucic-concedes-defeat-after-tense-parliamentary-elections/"
+          },
+          {
+            "label": "Wikipedia — 2026 Serbian parliamentary election",
+            "url": "https://en.wikipedia.org/wiki/2026_Serbian_parliamentary_election"
+          }
+        ]
+      },
+      {
+        "id": "france-strike",
+        "kind": "street",
+        "country": "France",
+        "code": "FR",
+        "place": "Paris",
+        "filed": "2026-10-26T09:05:00+01:00",
+        "headline": "What began as lycée pickets is now a strike calendar",
+        "standfirst": "Five union confederations have set 5 November as a national stop. The Yellow Vests have taken 31 October, and the interior ministry is counting for a winter of them.",
+        "body": [
+          "The Interior Ministry counted 410,000 marchers on 24 October, with 70,000 police and gendarmes deployed to prevent a repeat of the 17 October looting; 1,314 arrests were reported after that day. What started in September as high-school protests over school conditions and the cost of living has been joined by SUD Éducation, fire crews, farmers and now the confederations: CFDT, CGT, Force Ouvrière, UNSA and FSU published their national call on 5 October against a 2027 budget that freezes benefits through inflation.",
+          "Solidaires’ co-leader Murielle Guilbert called it \"an aggregation of anger\" and asked people back into the streets on 31 October. The SNCF walkout notice is filed for 5 November. Macron has promised order and dismissed foreign comment on the unrest as \"stupid\"; the government has offered education concessions that the student unions have refused as too late."
+        ],
+        "figures": [
+          [
+            "410,000",
+            "marchers, 24 Oct (Interior)"
+          ],
+          [
+            "5 Nov",
+            "national strike, 5 unions"
+          ],
+          [
+            "1,314",
+            "arrests after 17 Oct"
+          ]
+        ],
+        "srcs": [
+          {
+            "label": "RFI — unions and protest groups call fresh rallies",
+            "url": "https://www.rfi.fr/en/france/20261026-french-unions-and-protest-groups-call-fresh-rallies-and-nationwide-strike"
+          },
+          {
+            "label": "Reuters — the government faces a fresh test",
+            "url": "https://www.reuters.com/world/europe/french-government-faces-fresh-test-yellow-vests-mobilise-2026-10-21/"
+          },
+          {
+            "label": "Reuters — students vow more protests",
+            "url": "https://www.reuters.com/world/europe/french-minister-says-halloween-protests-could-turn-violent-2026-10-26/"
+          },
+          {
+            "label": "Wikipedia — 2026 French student protests",
+            "url": "https://en.wikipedia.org/wiki/2026_French_student_protests"
+          }
+        ]
+      },
+      {
+        "id": "punjab-da-strike",
+        "kind": "street",
+        "country": "India · Punjab",
+        "code": "IN",
+        "place": "Chandigarh",
+        "filed": "2026-10-27T19:05:00+05:30",
+        "headline": "The bench loses patience, and the street escalates with it",
+        "standfirst": "A ₹1 lakh cost on the Chief Secretary, an order to appear in person, and a two-day hartal that emptied the Secretariat. The demand is one line long: pay the DA the court has already ordered paid.",
+        "body": [
+          "On 3 August the Punjab and Haryana High Court directed the state to clear the pending DA dues of government employees and pensioners; the government has signalled it will carry the order to the Supreme Court. In the meantime more than 150 employee organisations backed the 27 August \"Maha Hartal\" — claimed at over 3 lakh employees and 3.5 lakh pensioners — and followed it with a two-day statewide stop on 21–22 October that hit bus services, treasuries and district offices.",
+          "The unions declare 2026 a \"year of protest\" and count 3.5 lakh serving staff against IAS and IPS scales that moved regularly. On 26–27 October the confrontation moved from the office to the bench and back: in a contempt petition filed by retired Chief Engineer Nirmal Singh and the unions, Justice Harsh Bunger imposed a cost of ₹1 lakh on Chief Secretary K.A.P. Sinha, ordered an affidavit by 30 October and summoned him to appear in person on 3 November, noting that the state’s Supreme Court petition had sat on the registry’s defect list for weeks. The dues in dispute cover 1 January 2016 to 30 June 2021 and about 8 lakh employees and pensioners."
+        ],
+        "figures": [
+          [
+            "₹1 lakh",
+            "cost on the Chief Secretary"
+          ],
+          [
+            "3 Nov",
+            "he must appear in person"
+          ],
+          [
+            "30 Oct",
+            "affidavit with a payment timeline"
+          ]
+        ],
+        "srcs": [
+          {
+            "label": "PTC News — Chief Secretary fined over DA arrears",
+            "url": "https://www.ptcnews.tv/punjab/punjab-da-arrears-high-court-fines-chief-secretary-rs-1-lakh-4431015"
+          },
+          {
+            "label": "North Desk — the contempt hearing, in detail",
+            "url": "https://northdesk.in/punjab-da-case-hc-slaps-1-lakh-cost-on-chief/"
+          },
+          {
+            "label": "The Statesman — Rs 1 lakh cost, November 3 hearing",
+            "url": "https://www.thestatesman.com/india/punjab-da-arrears-case-high-court-fines-chief-secretary-rs-1-lakh-1503655690.html"
+          },
+          {
+            "label": "True Scoop — the DA row, explained",
+            "url": "https://www.truescoopnews.com/punjab/punjab-govt-vs-employees-da-dispute-explained-what-has-happened-so-far-what-next"
+          },
+          {
+            "label": "Rozana Spokesman — “year of protest”",
+            "url": "https://www.rozanaspokesman.com/news/punjab/140126/punjab-govt-staff-declare-2026-year-of-protest-over-pending-da-dues.html"
+          },
+          {
+            "label": "Sach Kahoon — two-day strike, in Punjabi",
+            "url": "https://sachkahoonpunjabi.com/state/punjab/punjab-government-employees-protest/article-60878"
+          }
+        ]
+      },
+      {
+        "id": "punjab-jhota",
+        "kind": "street",
+        "country": "India · Punjab",
+        "code": "IN",
+        "place": "Mansa",
+        "filed": "2026-10-15T14:20:00+05:30",
+        "headline": "A bandh called by a father, answered by a state",
+        "standfirst": "Parvinder Singh Jhota was killed on 13 October for naming the dealers in his district. Two days later the shops from Mansa to Mohali did not open.",
+        "body": [
+          "The bandh began at 6 am, called by Jhota’s father Bhim Singh; markets, bakeries and private schools stayed down across several districts, roads were blocked, and the family refused cremation until action followed. Farmer unions, traders’ bodies, the Congress, the Shiromani Akali Dal and the BJP marched on the same demand, which is what made it unmanageable for the government.",
+          "The killing set the tone of the assembly session that opened on 22 October: the House was adjourned within minutes on day one, order was restored on day two with a floral tribute and a statement from the Speaker, and the drug trade stayed the headline of a six-day session the opposition had already booked a grievance for."
+        ],
+        "figures": [
+          [
+            "13 Oct",
+            "Jhota killed in Mansa"
+          ],
+          [
+            "15 Oct",
+            "statewide bandh"
+          ],
+          [
+            "6 days",
+            "of assembly that followed"
+          ]
+        ],
+        "srcs": [
+          {
+            "label": "Tehelka — markets shut, family refuses cremation",
+            "url": "https://tehelka.com/punjab-bandh-over-jhota-killing-markets-shut-farmers-protest-family-refuses-cremation.html"
+          },
+          {
+            "label": "The Reporting Times — battle lines for a six-day session",
+            "url": "https://www.thereportingtimes.com/legislative-battle-lines-drawn-for-six-day-punjab-assembly-session/"
+          }
+        ]
+      },
+      {
+        "id": "punjab-resolutions",
+        "kind": "house",
+        "country": "India · Punjab",
+        "code": "IN",
+        "place": "Chandigarh",
+        "filed": "2026-10-27T16:55:00+05:30",
+        "headline": "Eight resolutions, one voice, and a message to New Delhi",
+        "standfirst": "On the last day of its 13th session the Vidhan Sabha agreed with itself eight times: on the Yamuna, the headworks, the Dam Safety Act, and the corridor to Kartarpur.",
+        "body": [
+          "The House passed resolutions seeking Punjab’s \"legitimate and equitable share\" in Yamuna waters; control of the Ropar, Harike and Ferozepur headworks; rejection of the Dam Safety Act, 2021; payment of royalty for Sutlej, Ravi and Beas water sent to Rajasthan; execution of the Ujh project with diversion to Ranjit Sagar; continuation of the state’s welfare schemes; the reopening of the Sri Kartarpur Sahib Corridor; and authority for the Speaker to nominate two members to the Senate of Panjab University.",
+          "Finance Minister Harpal Singh Cheema moved the welfare resolution, Education Minister Harjot Singh Bains moved Kartarpur, and Water Resources Minister Barinder Kumar Goyal moved the river cluster — with the Chief Minister telling the House that Punjab \"would no longer tolerate\" being short-changed on its waters."
+        ],
+        "figures": [
+          [
+            "8",
+            "resolutions, all unanimous"
+          ],
+          [
+            "27 Oct",
+            "final sitting of the 13th session"
+          ],
+          [
+            "2",
+            "Panjab University Senate seats"
+          ]
+        ],
+        "srcs": [
+          {
+            "label": "Punjab Newsline — eight resolutions on the final day",
+            "url": "https://www.punjabnewsline.com/news/punjab-assembly-unanimously-passes-eight-resolutions-on-final-day-of-session"
+          },
+          {
+            "label": "Indian Express — the call on Kartarpur",
+            "url": "https://indianexpress.com/article/cities/chandigarh/punjab-assembly-kartarpur-corridor-reopening-demand-10939209/"
+          }
+        ]
+      }
+    ],
+    "streams": [
+      {
+        "id": "pvs-official-2710",
+        "feed": "Punjab Vidhan Sabha · official",
+        "videoId": "nG4F7p80WW0",
+        "title": "[Live] 13th session of the 16th Punjab Vidhan Sabha — 27 October, day six",
+        "note": "The assembly’s own camera and the NeVA feed. Sitting called to order at 11:00 IST by Speaker Kulthar Singh Sandhuwan.",
+        "url": "https://www.youtube.com/watch?v=nG4F7p80WW0",
+        "standing": "archived"
+      },
+      {
+        "id": "tribune-2710",
+        "feed": "The Tribune · commentary",
+        "videoId": "OsL7b66Xg30",
+        "title": "LIVE: 13th Session of the 16th Punjab Vidhan Sabha — 27 October",
+        "note": "Same floor, second camera, with commentary over the question hour and the resolution cluster.",
+        "url": "https://www.youtube.com/watch?v=OsL7b66Xg30",
+        "standing": "archived"
+      },
+      {
+        "id": "pvs-official-2310",
+        "feed": "Punjab Vidhan Sabha · official",
+        "videoId": "8AOIq2CcDEs",
+        "title": "[Live] 13th session of the 16th Punjab Vidhan Sabha — 23 October",
+        "note": "Day two: the House was adjourned twice over the Jhota killing before the tribute was read.",
+        "url": "https://www.youtube.com/watch?v=8AOIq2CcDEs",
+        "standing": "archived"
+      },
+      {
+        "id": "pvs-official-2210",
+        "feed": "Punjab Vidhan Sabha · official",
+        "videoId": "6GR87zfUVGI",
+        "title": "[Live] 13th session of the 16th Punjab Vidhan Sabha — 22 October",
+        "note": "Day one: nine minutes of sitting, then adjournment.",
+        "url": "https://www.youtube.com/watch?v=6GR87zfUVGI",
+        "standing": "archived"
+      }
+    ],
+    "ticker": [
+      "JERUSALEM · exit polls at 22:00 give Netanyahu 50, Eisenkot’s camp 53, Arab lists 17 — 61 governs",
+      "MANSA · police take Daljit Singh’s coffin from the road; Sidhana, Sidhu and Sheron detained",
+      "BRASÍLIA · Lula declared winner of the runoff at 51.79% — concession still with Bolsonaro",
+      "BELGRADE · Student List projected at 141 of 250 seats; turnout 68.87%",
+      "PARIS · CFDT, CGT, FO, UNSA and FSU set a national stop for 5 November",
+      "CHANDIGARH · Punjab Vidhan Sabha passes eight resolutions on the last day",
+      "MANSA · employee unions hold the second day of the DA hartal",
+      "NEW YORK · Security Council renews the 1591 Sudan sanctions panel to 11 December (res. 2830)"
+    ],
+    "sittings": [
+      [
+        "Thu 22",
+        "Question hour never reached — the House adjourned after nine minutes over the Jhota killing."
+      ],
+      [
+        "Fri 23",
+        "Ruckus again; a floral tribute to Parvinder Singh Jhota is read and the drug debate is scheduled."
+      ],
+      [
+        "Sat 24",
+        "Zero Hour: narcotics, law and order, and the allegations of graft the opposition filed in advance."
+      ],
+      [
+        "Mon 26",
+        "Resolutions moved — waters, headworks, the Dam Safety Act, and a resolution on the Election Commissioner."
+      ],
+      [
+        "Tue 27",
+        "Eight resolutions adopted unanimously; Kartarpur and the welfare cluster close the session."
+      ]
+    ]
+  }
+}
