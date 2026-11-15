@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useCollection } from '../../store/useCollection';
+import { seat, post, serverId, explain } from '../../store/api';
 import { REPORT_REASONS } from '../../data/social';
 
 export default function ReportDialog({ open, kind, refId, subject, onClose }) {
@@ -7,10 +8,12 @@ export default function ReportDialog({ open, kind, refId, subject, onClose }) {
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
   const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(null);
   const firstRef = useRef(null);
 
   useEffect(() => {
-    if (!open) { setReason(''); setNote(''); setDone(false); return; }
+    if (!open) { setReason(''); setNote(''); setDone(false); setErr(null); return; }
     const onKey = (e) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('keydown', onKey);
     if (firstRef.current) firstRef.current.focus();
@@ -19,12 +22,32 @@ export default function ReportDialog({ open, kind, refId, subject, onClose }) {
 
   if (!open) return null;
   const reasons = REPORT_REASONS[kind] || REPORT_REASONS.comment;
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     if (!reason) return;
-    add({ kind, refId: String(refId), reason, note: note.trim() }, 'rep');
-    setDone(true);
-    setTimeout(onClose, 1400);
+    const finish = () => {
+      setDone(true);
+      setTimeout(onClose, 1400);
+    };
+    // the report always lands on this device so the badge appears at once; the server copy is what a
+    // moderator would actually see, so it is attempted first when the reference is one the server owns
+    if (!serverId(refId)) {
+      add({ kind, refId: String(refId), reason, note: note.trim() }, 'rep');
+      return finish();
+    }
+    setBusy(true);
+    setErr(null);
+    try {
+      await seat();
+      await post('/reports', { kind, refId: String(refId), reason, note: note.trim() });
+      finish();
+    } catch (e2) {
+      add({ kind, refId: String(refId), reason, note: note.trim() }, 'rep');
+      setErr(e2.offline ? 'Logged on this device — the floor is offline.' : explain(e2));
+      finish();
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <div className="rd-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -33,7 +56,7 @@ export default function ReportDialog({ open, kind, refId, subject, onClose }) {
         <h4>{'Report this ' + kind}</h4>
         {subject && <p className="rd-subject">{subject}</p>}
         {done ? (
-          <p className="rd-thanks">Logged &mdash; a moderator will re-read the entry with your note attached.</p>
+          <p className="rd-thanks">{err || 'Logged — a moderator will re-read the entry with your note attached.'}</p>
         ) : (
           <form onSubmit={submit}>
             <fieldset>

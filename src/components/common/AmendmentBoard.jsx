@@ -1,15 +1,32 @@
 import { useState } from 'react';
 import { useCollection } from '../../store/useCollection';
+import { useApi } from '../../store/useApi';
+import { seat, post, del, serverId, explain } from '../../store/api';
 import { amendmentsFor, clausesFor } from '../../store/domain';
 import { relTime } from '../../store/local';
 import Pill from './Pill';
 import ReportDialog from './ReportDialog';
 
-function AmendmentRow({ a, n }) {
+function AmendmentRow({ a, n, onSecond }) {
   const { items, add, remove } = useCollection('supports');
-  const mine = items.find((s) => s.amId === a.id);
   const [open, setOpen] = useState(false);
-  const toggle = () => (mine ? remove(mine.id) : add({ amId: a.id }, 'sp'));
+  const [busy, setBusy] = useState(false);
+  // a row from the server already knows whether this citizen seconded it, and counts that second in
+  // `supports`; a row that only exists in localStorage needs the local tally adding on
+  const mine = a.ownIncluded ? !!a.secondedByMe : !!items.find((s) => s.amId === a.id);
+  const total = (a.supports || 0) + (mine && !a.ownIncluded ? 1 : 0);
+
+  const toggle = async () => {
+    if (!onSecond) {
+      if (mine) remove(mine.id);
+      else add({ amId: a.id }, 'sp');
+      return;
+    }
+    setBusy(true);
+    await onSecond(a, !mine);
+    setBusy(false);
+  };
+
   return (
     <li className={'am' + (a.seed ? '' : ' am-mine')}>
       <div className="am-meta">
@@ -22,7 +39,9 @@ function AmendmentRow({ a, n }) {
       <div className="am-foot">
         <span>{a.author} &middot; {relTime(a.at)}</span>
         <span className="am-actions">
-          <button className={'support' + (mine ? ' on' : '')} onClick={toggle} data-cursor="Second">&#8639; Second · {(a.supports || 0) + (mine ? 1 : 0)}</button>
+          <button className={'support' + (mine ? ' on' : '')} disabled={busy} onClick={toggle} data-cursor="Second">
+            &#8639; Second{busy ? '…' : ''} · {total}
+          </button>
           <button className="report-link" onClick={() => setOpen(true)} data-cursor="Flag">Report</button>
         </span>
       </div>
@@ -33,23 +52,76 @@ function AmendmentRow({ a, n }) {
 
 export default function AmendmentBoard({ bill }) {
   const { items: userAms, add } = useCollection('amendments');
-  const list = amendmentsFor(bill.id, userAms);
+  const id = serverId(bill.id);
+  const { data, served, refresh } = useApi(id ? '/bills/' + id + '/amendments' : null);
+  const list = id && Array.isArray(data) ? data : amendmentsFor(bill.id, userAms);
+
   const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState(null);
   const clauses = ['Whole bill', ...clausesFor(bill).map((c) => c.n + (c.h ? ' — ' + c.h : ''))];
   const [clause, setClause] = useState(clauses[0]);
   const [wording, setWording] = useState('');
   const [rationale, setRationale] = useState('');
   const [alias, setAlias] = useState('');
   const ok = wording.trim().length >= 40;
-  const submit = (e) => {
+
+  /** @param {{id:string}} a  @param {boolean} on */
+  const onSecond = id
+    ? async (a, on) => {
+        if (!serverId(a.id)) return;
+        setNote(null);
+        try {
+          await seat();
+          await (on ? post : del)('/amendments/' + a.id + '/second');
+          await refresh();
+        } catch (e) {
+          setNote(e.offline ? 'The floor is offline — seconding is kept on this device.' : explain(e));
+        }
+      }
+    : null;
+
+  const submit = async (e) => {
     e.preventDefault();
     if (!ok) return;
-    add({
-      billId: bill.id, clause, wording: wording.trim(), rationale: rationale.trim(),
-      author: alias.trim() || 'A citizen', supports: 0,
-    }, 'am');
-    setWording(''); setRationale(''); setOpen(false);
+    const words = wording.trim();
+    const why = rationale.trim();
+    const who = alias.trim() || 'A citizen';
+    const clear = () => {
+      setWording('');
+      setRationale('');
+      setOpen(false);
+    };
+    if (!id) {
+      add({ billId: bill.id, clause, wording: words, rationale: why, author: who, supports: 0 }, 'am');
+      return clear();
+    }
+    // the dropdown holds a label ("Clause 2 — Heading", "Whole bill"); the server wants the number
+    const found = /Clause (\d+)/.exec(clause);
+    setBusy(true);
+    setNote(null);
+    try {
+      await seat();
+      await post('/bills/' + id + '/amendments', {
+        clauseNo: found ? Number(found[1]) : 1,
+        wording: words,
+        rationale: why,
+      });
+      clear();
+      await refresh();
+    } catch (e2) {
+      if (e2.offline) {
+        add({ billId: bill.id, clause, wording: words, rationale: why, author: who, supports: 0 }, 'am');
+        clear();
+        setNote('The floor is offline — the amendment is kept on this device.');
+      } else {
+        setNote(explain(e2, 'The floor would not take that amendment.'));
+      }
+    } finally {
+      setBusy(false);
+    }
   };
+
   return (
     <section className="amboard reveal">
       <div className="thread-head">
@@ -83,13 +155,17 @@ export default function AmendmentBoard({ bill }) {
           </div>
           <div className="cform-foot">
             <button type="button" className="btn-ghost" onClick={() => setOpen(false)}>Cancel</button>
-            <button type="submit" className="btn-solid" disabled={!ok} data-cursor="Table">Table the amendment</button>
+            {note && <span className="cflag" role="status">{note}</span>}
+            <button type="submit" className="btn-solid" disabled={!ok || busy} data-cursor="Table">
+              {busy ? 'Tabling…' : 'Table the amendment'}
+            </button>
           </div>
         </form>
       )}
+      {!open && note && <p className="cflag" role="status" style={{ marginTop: 10 }}>{note}</p>}
       <ul className="amlist">
         {list.length === 0 && <li className="cempty">No amendment has touched this text yet. First word is yours.</li>}
-        {list.map((a, i) => <AmendmentRow key={a.id} a={a} n={i + 1} />)}
+        {list.map((a, i) => <AmendmentRow key={a.id} a={a} n={i + 1} onSecond={onSecond} />)}
       </ul>
     </section>
   );

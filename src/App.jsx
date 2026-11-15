@@ -8,20 +8,21 @@ import ProposeBillPage from './pages/ProposeBillPage';
 import LedgerPage from './pages/LedgerPage';
 import LedgerDetailPage from './pages/LedgerDetailPage';
 import ProposeLedgerPage from './pages/ProposeLedgerPage';
+import WiretapPage from './pages/WiretapPage';
 
 import Cursor from './components/chrome/Cursor';
 import Guides from './components/chrome/Guides';
 import GavelCanvas from './components/final/GavelCanvas';
 
 
-const FEATURE = ['/bills', '/bill', '/ledger'];
+const FEATURE = ['/bills', '/bill', '/ledger', '/wiretap'];
 
 export default function App() {
   const { pathname } = useLocation();
   const home = !FEATURE.some((p) => pathname === p || pathname.startsWith(p + '/'));
   return (
     <>
-      <Guides />
+      {home && <Guides />}
       <Cursor />
       {home && <GavelCanvas />}
       <Routes>
@@ -34,6 +35,7 @@ export default function App() {
         <Route path="/ledger" element={<LedgerPage />} />
         <Route path="/ledger/new" element={<ProposeLedgerPage />} />
         <Route path="/ledger/:id" element={<LedgerDetailPage />} />
+        <Route path="/wiretap" element={<WiretapPage />} />
       </Route>
       <Route path="*" element={<Home />} />
       </Routes>

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useCollection } from '../store/useCollection';
 import { findBill, clausesFor } from '../store/domain';
+import { useApi } from '../store/useApi';
+import { serverId } from '../store/api';
 import SmartAnchor from '../components/common/SmartAnchor';
 import Pill from '../components/common/Pill';
 import VotePanel from '../components/common/VotePanel';
@@ -23,11 +25,15 @@ function NotFound({ id }) {
 export default function BillDetailPage() {
   const { id } = useParams();
   const { items: userBills } = useCollection('bills');
-  const bill = findBill(id, userBills);
+  const numeric = serverId(id);
+  const { data, served } = useApi(numeric ? '/bills/' + numeric : null);
+  const bill = numeric && data ? data : findBill(id, userBills);
   const [reporting, setReporting] = useState(false);
-  const { flagged } = useReports('bill', id);
+  const { flagged: flaggedHere } = useReports('bill', id);
   if (!bill) return <NotFound id={id} />;
-  const clauses = clausesFor(bill);
+  // on the server a flag count is a number on the row, not something this browser has to remember
+  const flagged = bill.flags !== undefined ? bill.flags >= 2 : flaggedHere;
+  const clauses = bill.clauses && bill.clauses.length ? bill.clauses : clausesFor(bill);
   return (
     <div className="wrap">
       <div className="bill-hero reveal">

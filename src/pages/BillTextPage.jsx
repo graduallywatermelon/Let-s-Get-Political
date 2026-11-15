@@ -2,12 +2,16 @@ import '../styles/pages.css';
 import { useParams } from 'react-router-dom';
 import { useCollection } from '../store/useCollection';
 import { findBill, clausesFor } from '../store/domain';
+import { useApi } from '../store/useApi';
+import { serverId } from '../store/api';
 import SmartAnchor from '../components/common/SmartAnchor';
 
 export default function BillTextPage() {
   const { id } = useParams();
   const { items: userBills } = useCollection('bills');
-  const bill = findBill(id, userBills);
+  const numeric = serverId(id);
+  const { data } = useApi(numeric ? '/bills/' + numeric : null);
+  const bill = numeric && data ? data : findBill(id, userBills);
   if (!bill) {
     return (
       <div className="docwrap">
@@ -20,7 +24,7 @@ export default function BillTextPage() {
       </div>
     );
   }
-  const clauses = clausesFor(bill);
+  const clauses = bill.clauses && bill.clauses.length ? bill.clauses : clausesFor(bill);
   return (
     <div className="docwrap">
       <div className="docbar">

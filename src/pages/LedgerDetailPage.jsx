@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useCollection } from '../store/useCollection';
 import { findLedger } from '../store/domain';
+import { useApi } from '../store/useApi';
+import { seat, post, del, serverId, explain } from '../store/api';
 import SmartAnchor from '../components/common/SmartAnchor';
 import Pill from '../components/common/Pill';
 import SourceLinks from '../components/common/SourceLinks';
@@ -13,8 +15,13 @@ export default function LedgerDetailPage() {
   const { id } = useParams();
   const { items: userEntries } = useCollection('flipflops');
   const { items: verifies, add, remove } = useCollection('verifies');
-  const r = findLedger(id, userEntries);
+  const numeric = serverId(id);
+  const { data, served, refresh } = useApi(numeric ? '/ledger/' + numeric : null);
+  const r = numeric && data ? data : findLedger(id, userEntries);
   const [reporting, setReporting] = useState(false);
+  const [verdict, setVerdict] = useState(null);
+  const [note, setNote] = useState(null);
+  const [busy, setBusy] = useState(false);
   const { count, flagged } = useReports('ledger', id);
   if (!r) {
     return (
@@ -25,9 +32,33 @@ export default function LedgerDetailPage() {
       </div>
     );
   }
-  const mine = verifies.find((v) => v.entryId === r.id);
-  const checks = (r.checks || 0) + verifies.filter((v) => v.entryId === r.id).length;
-  const toggleVerify = () => (mine ? remove(mine.id) : add({ entryId: r.id }, 'vf'));
+  const localMine = verifies.find((v) => v.entryId === r.id);
+  const mine = verdict ? verdict.verifiedByMe : r.verifiedByMe ?? !!localMine;
+  const checks = verdict
+    ? verdict.checks
+    : (r.checks || 0) + (r.verifiedByMe || localMine ? 0 : verifies.filter((v) => v.entryId === r.id).length);
+
+  const toggleVerify = async () => {
+    if (!numeric) return (mine ? remove(localMine.id) : add({ entryId: r.id }, 'vf'));
+    setBusy(true);
+    setNote(null);
+    try {
+      await seat();
+      const out = await (mine ? del : post)('/ledger/' + numeric + '/verify');
+      setVerdict(out);
+      await refresh();
+    } catch (e) {
+      if (e.offline) {
+        if (mine) remove(localMine.id);
+        else add({ entryId: r.id }, 'vf');
+        setNote('The floor is offline — your check is kept on this device.');
+      } else {
+        setNote(explain(e));
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <div className="wrap">
       <div className="bill-hero reveal">
@@ -67,9 +98,11 @@ export default function LedgerDetailPage() {
       <div className="verify-row reveal">
         <p><b>Cross-verify before you believe it.</b> Open both citations yourself, then mark whether they held up.
           Entries survive re-reading; the book depends on yours.</p>
-        <button className={'verify-btn' + (mine ? ' on' : '')} onClick={toggleVerify} data-cursor={mine ? 'Undo' : 'Checked'}>
+        <button className={'verify-btn' + (mine ? ' on' : '')} disabled={busy} onClick={toggleVerify}
+          data-cursor={mine ? 'Undo' : 'Checked'}>
           {mine ? '\u2713 Sources held up — yours counted' : 'I re-checked both sources'}
         </button>
+        {note && <p className="cflag" role="status" style={{ marginTop: 8 }}>{note}</p>}
       </div>
       <section className="reveal" style={{ marginTop: 46 }}>
         <div className="sect-kick">The record between them</div>

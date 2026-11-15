@@ -1,33 +1,40 @@
 import { useMemo, useState } from 'react';
 import { useCollection } from '../store/useCollection';
 import { allLedger } from '../store/domain';
+import { useApi } from '../store/useApi';
 import SmartAnchor from '../components/common/SmartAnchor';
 import PageIntro from '../components/common/PageIntro';
-import Pill from '../components/common/Pill';
+import SearchField from '../components/common/SearchField';
 
-const FILTERS = [['all', 'The whole book'], ['verified', 'Verified pairs'], ['review', 'Awaiting review']];
+const FILTERS = [['all', 'The whole book'], ['verified', 'Verified'], ['review', 'Awaiting review']];
 
 function LedgerCard({ r, debates, checks }) {
+  const verified = r.status === 'verified';
   return (
     <SmartAnchor className="ffcard reveal" to={'/ledger/' + r.id} data-cursor="Weigh">
       <div className="ff-who">
-        <h3>{r.person}</h3>
-        <span className="ff-role">{r.role} &middot; {r.org.toUpperCase()}</span>
+        <div>
+          <h3>{r.person}</h3>
+          <span className="ff-role">{r.role} &middot; {r.org.toUpperCase()}</span>
+        </div>
+        <span className={'ff-state ' + (verified ? 'ok' : 'wait')}>
+          <i aria-hidden="true" />{verified ? 'Verified pair' : 'Awaiting review'}
+        </span>
       </div>
       <div className="ff-half then">
-        <div className="ff-stamp">The statement &middot; {r.then.date}</div>
+        <div className="ff-stamp"><b>Then</b> {r.then.date}</div>
         <p className="ff-quote">{r.then.quote}</p>
       </div>
-      <div className="ff-mid"><span aria-hidden="true">&#8646;</span></div>
+      <div className="ff-mid"><span aria-hidden="true">&#8594;</span></div>
       <div className="ff-half now ff-now">
-        <div className="ff-stamp">The action &middot; {r.now.date} &middot; {r.now.tag}</div>
+        <div className="ff-stamp"><b>Now</b> {r.now.date}<em>{r.now.tag}</em></div>
         <p className="ff-quote">{r.now.quote}</p>
       </div>
       <div className="ff-foot">
-        <Pill tone={r.status === 'verified' ? 'live' : 'review'}>{r.status === 'verified' ? 'Verified pair' : 'Awaiting review'}</Pill>
+        <span>{debates ? debates + ' in the debate' : 'Nothing argued yet'}</span>
+        <span className="ff-foot-spacer"></span>
         <span>&#10003; {checks.toLocaleString('en-GB')} cross-checks</span>
-        <span>{debates} in the debate</span>
-        <span style={{ marginLeft: 'auto', fontWeight: 800, letterSpacing: '.14em', textTransform: 'uppercase', fontSize: 10.5 }}>Open the pair &#8594;</span>
+        <span className="ff-open">Open the pair &#8594;</span>
       </div>
     </SmartAnchor>
   );
@@ -39,13 +46,21 @@ export default function LedgerPage() {
   const { items: verifies } = useCollection('verifies');
   const [status, setStatus] = useState('all');
   const [q, setQ] = useState('');
-  const records = allLedger(userEntries);
+  const { data, served } = useApi('/ledger', { every: 25000 });
+  const records = Array.isArray(data) ? data : allLedger(userEntries);
+  // a row from the server carries its own debate count and check count for this reader
+  const onServer = (r) => typeof r.comments === 'number';
+  const counts = useMemo(() => FILTERS.reduce((acc, [k]) => {
+    acc[k] = k === 'all' ? records.length : records.filter((r) => r.status === k).length;
+    return acc;
+  }, {}), [records]);
   const shown = useMemo(() => records.filter((r) => {
     if (status !== 'all' && r.status !== status) return false;
     const needle = q.trim().toLowerCase();
     if (!needle) return true;
     return (r.person + ' ' + r.role + ' ' + r.then.quote + ' ' + r.now.quote).toLowerCase().includes(needle);
   }), [records, status, q]);
+  const filtering = status !== 'all' || q.trim() !== '';
   return (
     <div className="wrap">
       <PageIntro kicker="The Flip-Flop Ledger &middot; power, audited"
@@ -53,18 +68,23 @@ export default function LedgerPage() {
           addition &mdash; nothing enters the book without its citations, and every pair stays debatable in the open.</>}>
         What they said.<br />What they did. <em>The line between them.</em>
       </PageIntro>
-      <div className="chips reveal">
-        {FILTERS.map(([k, label]) => (
-          <button key={k} className={'chip' + (status === k ? ' on' : '')} onClick={() => setStatus(k)}>{label}</button>
-        ))}
-        <input className="searchbox" type="search" placeholder="Search a person, an office, a quote…" data-cursor="Type"
-          value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search the ledger" />
+      <div className="toolbar reveal">
+        <div className="tb-filters" role="group" aria-label="Filter the ledger by review state">
+          {FILTERS.map(([k, label]) => (
+            <button key={k} className={'chip' + (status === k ? ' on' : '')} onClick={() => setStatus(k)}
+              aria-pressed={status === k} data-cursor="Show">
+              {label}<span className="chip-n">{counts[k]}</span>
+            </button>
+          ))}
+        </div>
+        <SearchField value={q} onChange={setQ} placeholder="Search a person, an office, a quote…" label="Search the ledger" />
       </div>
       <div className="list-meta">
-        {shown.length} of {records.length} pairs &middot; proposed entries carry an “awaiting review” stamp until the
-        sources are re-read
-        {' '}&mdash;{' '}
-        <SmartAnchor to="/ledger/new" style={{ color: 'var(--gold)', fontWeight: 800, letterSpacing: '.1em' }} data-cursor="Add">Propose an addition &#8594;</SmartAnchor>
+        <span><b>{shown.length}</b> of {records.length} pairs &middot; {filtering
+          ? <button className="lm-link" onClick={() => { setStatus('all'); setQ(''); }}>clear filters</button>
+          : 'proposed entries stay “awaiting review” until the sources are re-read'}</span>
+        <span className="lm-note"></span>
+        <SmartAnchor className="lm-cta" to="/ledger/new" data-cursor="Add">Propose an addition &#8594;</SmartAnchor>
       </div>
       {shown.length === 0 ? (
         <div className="empty-state reveal in"><b>No pair matches that yet.</b>The record is wide but not infinite.
@@ -73,8 +93,8 @@ export default function LedgerPage() {
         <div>
           {shown.map((r) => (
             <LedgerCard key={r.id} r={r}
-              debates={comments.filter((c) => c.ref === 'ledger:' + r.id).length}
-              checks={(r.checks || 0) + verifies.filter((v) => v.entryId === r.id).length} />
+              debates={onServer(r) ? r.comments : comments.filter((c) => c.ref === 'ledger:' + r.id).length}
+              checks={onServer(r) ? r.checks : (r.checks || 0) + verifies.filter((v) => v.entryId === r.id).length} />
           ))}
         </div>
       )}

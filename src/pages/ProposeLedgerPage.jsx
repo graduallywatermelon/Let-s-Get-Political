@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useCollection } from '../store/useCollection';
+import { seat, post } from '../store/api';
 import PageIntro from '../components/common/PageIntro';
 import Receipt from '../components/common/Receipt';
 
@@ -18,8 +19,10 @@ export default function ProposeLedgerPage() {
   const [f, setF] = useState(EMPTY);
   const [errs, setErrs] = useState({});
   const [filed, setFiled] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState(null);
   const set = (k) => (e) => setF((prev) => ({ ...prev, [k]: e.target.value }));
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     const need = {};
     if (f.person.trim().length < 3) need.person = 'Who are we pairing? A name or an office.';
@@ -32,16 +35,34 @@ export default function ProposeLedgerPage() {
     if (f.context.trim().length < 40) need.context = 'Give the record some air: at least a sentence of context.';
     setErrs(need);
     if (Object.keys(need).length) return;
-    const ref = 'L-' + String(Date.now()).slice(-5);
-    add({ ...f, id: ref }, 'ff');
-    setFiled(ref);
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    setBusy(true);
+    setNote(null);
+    try {
+      await seat();
+      const made = await post('/ledger', f);
+      setFiled({ ref: made.ref, id: made.id });
+    } catch (err) {
+      if (!err.offline) {
+        // the same rules the console app enforces: two real sources, dates in order, context written out
+        setErrs({ [err.field || 'context']: err.message });
+        setBusy(false);
+        return;
+      }
+      const ref = 'L-' + String(Date.now()).slice(-5);
+      add({ ...f, id: ref }, 'ff');
+      setFiled({ ref, id: ref });
+      setNote('The floor is offline — this pair is filed on this device only.');
+    } finally {
+      setBusy(false);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
   };
   if (filed) {
     return (
       <div className="wrap">
-        <Receipt stamp="Entered for review" refNo={filed}
-          to="/ledger" cta="See it in the Ledger">
+        <Receipt stamp="Entered for review" refNo={filed.ref}
+          to={'/ledger/' + filed.id} cta="See it in the Ledger">
+          {note || null}
           Your pairing is on the page with an “awaiting review” stamp. Two readers re-reading your sources clears it
           into the verified book — or your citation gets argued with downstairs.
         </Receipt>
@@ -140,7 +161,9 @@ export default function ProposeLedgerPage() {
         </div>
         <div className="form-actions">
           <span className="fhint">Filed under your standing if you name one; “a citizen” is a respectable standing.</span>
-          <button type="submit" className="btn-solid" data-cursor="File">Propose the pair</button>
+          <button type="submit" className="btn-solid" disabled={busy} data-cursor="File">
+            {busy ? 'Filing…' : 'Propose the pair'}
+          </button>
         </div>
       </form>
     </div>

@@ -51,8 +51,8 @@ export const bills =
   {
     "id": 5,
     "org": "un",
-    "orgLabel": "United Nations<span\n                      class=\"ref\">ITU-D/26/CRCDT-3",
-    "ref": "",
+    "orgLabel": "United Nations",
+    "ref": "ITU-D/26/CRCDT-3",
     "due": "closes 28 Sep, 22:00 GMT",
     "name": "Digital Commons Compact &mdash; connectivity as public good",
     "desc": "Connectivity treated as a public good, with a small levy on transit payloads funding maintenance rather than new builds. Drafted quietly by the secretariat, then leaked in full.",

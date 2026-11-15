@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useCollection } from '../store/useCollection';
+import { seat, post, explain } from '../store/api';
 import PageIntro from '../components/common/PageIntro';
 import Receipt from '../components/common/Receipt';
 
@@ -12,6 +13,8 @@ export default function ProposeBillPage() {
   const [f, setF] = useState({ title: '', category: CATEGORIES[0], alias: '', desc: '', body: '' });
   const [errs, setErrs] = useState({});
   const [filed, setFiled] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [offlineNote, setOfflineNote] = useState(null);
   const set = (k) => (e) => setF((prev) => ({ ...prev, [k]: e.target.value }));
   const validate = () => {
     const need = {};
@@ -24,21 +27,37 @@ export default function ProposeBillPage() {
     return Object.keys(need).length === 0;
   };
   const next = () => { if (validate()) setStep(step + 1); };
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     if (!validate()) return;
-    const ref = 'CB-2026-' + String(Math.floor(1000 + Math.random() * 9000));
-    const billId = 'cb' + Date.now().toString(36);
-    add({ id: billId, title: f.title.trim(), desc: f.desc.trim(), body: f.body.trim(), ref, category: f.category, alias: f.alias.trim() }, 'b');
-    setFiled({ billId, ref });
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    const text = { title: f.title.trim(), desc: f.desc.trim(), body: f.body.trim(), category: f.category, alias: f.alias.trim() };
+    setBusy(true);
+    try {
+      await seat(text.alias); // the seat carries the display name, so the sponsor line is not "A citizen"
+      const made = await post('/bills', text);
+      setFiled({ billId: made.id, ref: made.ref });
+    } catch (err) {
+      if (!err.offline) {
+        // LgpCore owns the rules for what a tabled bill is; say what it said
+        setErrs({ [err.field || 'title']: err.message });
+        setBusy(false);
+        return;
+      }
+      const ref = 'CB-2026-' + String(Math.floor(1000 + Math.random() * 9000));
+      const billId = 'cb' + Date.now().toString(36);
+      add({ id: billId, ...text }, 'b');
+      setFiled({ billId, ref });
+      setOfflineNote('The floor is offline — this bill is filed on this device only.');
+    } finally {
+      setBusy(false);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
   };
   if (filed) {
     return (
       <div className="wrap">
         <Receipt stamp="On the bench" refNo={filed.ref} to={'/bill/' + filed.billId} cta="Open your bill">
-          Your bill sits on the Citizen&apos;s bench, open for co-signature and exactly as amendable as anything a
-          minister tables. The link from the board goes straight to your text.
+          {offlineNote || 'Your bill sits on the Citizen\'s bench, open for co-signature and exactly as amendable as anything a minister tables. The link from the board goes straight to your text.'}
         </Receipt>
       </div>
     );
@@ -118,7 +137,9 @@ export default function ProposeBillPage() {
             : <span className="fhint">Nothing publishes until you table it.</span>}
           {step < 2
             ? <button key="continue" type="button" className="btn-solid" onClick={next} data-cursor="Next">Continue</button>
-            : <button key="table" type="submit" className="btn-solid" data-cursor="Table">Table the bill</button>}
+            : <button key="table" type="submit" className="btn-solid" disabled={busy} data-cursor="Table">
+              {busy ? 'Tabling…' : 'Table the bill'}
+            </button>}
         </div>
       </form>
     </div>
