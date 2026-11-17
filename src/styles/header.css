@@ -173,3 +173,32 @@ header {
       background: linear-gradient(90deg, var(--gold), var(--gold-lt));
       box-shadow: 0 0 12px rgba(201, 162, 75, .5)
     }
+
+/* ---------- live dot on The Wiretap ---------- */
+.nav nav .nav-live {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #A3312E;
+  vertical-align: 2px;
+  box-shadow: 0 0 0 0 rgba(163, 49, 46, .5);
+  animation: nav-live 2.4s infinite
+}
+
+@keyframes nav-live {
+  70% {
+    box-shadow: 0 0 0 7px rgba(163, 49, 46, 0)
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 rgba(163, 49, 46, 0)
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav nav .nav-live {
+    animation: none
+  }
+}
