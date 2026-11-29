@@ -64,7 +64,7 @@ export const bills =
     "id": 6,
     "org": "eu",
     "orgLabel": "European Union",
-    "ref": "COM(2026) 128 rev.\n                      2",
+    "ref": "COM(2026) 128 rev. 2",
     "due": "report stage &middot; closes 30 Sep, 20:00 CET",
     "name": "AI Liability Directive &mdash; burden of proof, Art. 7",
     "desc": "Would shift the burden onto suppliers to prove their system <em>didn't</em> cause the harm claimed. Insurers hate it; the consumer bloc says eleven years is long enough.",

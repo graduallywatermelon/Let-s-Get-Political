@@ -32,6 +32,11 @@ function text(s) {
   return out;
 }
 
+/* something that has to sit on one line, however the source wrapped it */
+function flat(s) {
+  return text(s).replace(/\s+/g, ' ');
+}
+
 /* "18,402" -> 18402 */
 function num(s) {
   const n = parseInt(String(s == null ? '0' : s).replace(/[^0-9-]/g, ''), 10);
@@ -52,17 +57,17 @@ const seed = {
     return {
       id: b.id,
       org: b.org,
-      orgLabel: text(b.orgLabel),
-      ref: text(b.ref),
-      name: text(b.name),
+      orgLabel: flat(b.orgLabel),
+      ref: flat(b.ref),
+      name: flat(b.name),
       desc: text(b.desc),
-      dueLabel: text(b.due),
+      dueLabel: flat(b.due),
       openDays: OPEN_DAYS[i % OPEN_DAYS.length],
       baseAyes: num(b.ayes),
       baseNoes: num(b.noes),
-      sponsor: text(doc.sponsor),
-      procedure: text(doc.procedure),
-      reading: text(doc.reading),
+      sponsor: flat(doc.sponsor),
+      procedure: flat(doc.procedure),
+      reading: flat(doc.reading),
       summaryLead: text(doc.summaryLead),
       bullets: (doc.bullets || []).map(text),
       clauses: (doc.clauses || []).map((c, n) => ({
