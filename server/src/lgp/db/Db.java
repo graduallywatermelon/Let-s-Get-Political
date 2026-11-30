@@ -32,6 +32,16 @@ public class Db {
 		}
 		pool = new Pool(url, Env.get("DB_USER", "root"), Env.get("DB_PASS"), Env.getInt("DB_POOL", 8),
 				Env.getInt("DB_POOL_WAIT_MS", 5000));
+		// prove it: borrow one and hand it straight back. a mysql that is still waking up fails here,
+		// where the caller can wait for it, instead of three statements later
+		try {
+			pool.giveBack(pool.borrow());
+		} catch (SQLException e) {
+			pool.close();
+			pool = null;
+			throw new DbDown("could not get a mysql connection: " + e.getMessage()
+					+ ". check DB_USER / DB_PASS in .env and that the MySQL service is running", e);
+		}
 	}
 
 	public static boolean up() {
