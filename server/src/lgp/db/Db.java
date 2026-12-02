@@ -84,6 +84,13 @@ public class Db {
 
 			}
 			throw new DbDown("the transaction was rolled back: " + e.getMessage(), e);
+		} catch (RuntimeException e) {
+			try {
+				c.rollback();
+			} catch (SQLException ignored) {
+
+			}
+			throw e;
 		} finally {
 			TX.remove();
 			try {
