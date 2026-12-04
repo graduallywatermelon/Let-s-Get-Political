@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useCollection } from '../../store/useCollection';
 import { useApi } from '../../store/useApi';
-import { seat, post, serverId, explain } from '../../store/api';
+import { post, serverId, explain } from '../../store/api';
+import { useFloor } from '../../store/FloorContext';
 import { commentsFor } from '../../store/domain';
 import { relTime } from '../../store/local';
 import { useReports } from '../../store/useReports';
@@ -37,6 +38,7 @@ function CommentRow({ c }) {
 }
 
 export default function CommentThread({ refKey, title = 'Debate', note }) {
+  const { ensureSeat } = useFloor();
   const { items, add } = useCollection('comments');
   const ref = serverRef(refKey);
   const { data, served, refresh } = useApi(ref ? `/comments?ref=${ref.kind}:${ref.id}` : null, { every: 15000 });
@@ -58,7 +60,7 @@ export default function CommentThread({ refKey, title = 'Debate', note }) {
     setBusy(true);
     setErr(null);
     try {
-      await seat();
+      await ensureSeat();
       await post('/comments', { ref: refKey, text: t, standing: alias.trim() });
       setText('');
       await refresh();

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useCollection } from '../../store/useCollection';
 import { useApi } from '../../store/useApi';
-import { seat, post, del, serverId, explain } from '../../store/api';
+import { post, del, serverId, explain } from '../../store/api';
+import { useFloor } from '../../store/FloorContext';
 import { amendmentsFor, clausesFor } from '../../store/domain';
 import { relTime } from '../../store/local';
 import Pill from './Pill';
@@ -51,6 +52,7 @@ function AmendmentRow({ a, n, onSecond }) {
 }
 
 export default function AmendmentBoard({ bill }) {
+  const { ensureSeat } = useFloor();
   const { items: userAms, add } = useCollection('amendments');
   const id = serverId(bill.id);
   const { data, served, refresh } = useApi(id ? '/bills/' + id + '/amendments' : null);
@@ -72,7 +74,7 @@ export default function AmendmentBoard({ bill }) {
         if (!serverId(a.id)) return;
         setNote(null);
         try {
-          await seat();
+          await ensureSeat();
           await (on ? post : del)('/amendments/' + a.id + '/second');
           await refresh();
         } catch (e) {
@@ -101,7 +103,7 @@ export default function AmendmentBoard({ bill }) {
     setBusy(true);
     setNote(null);
     try {
-      await seat();
+      await ensureSeat();
       await post('/bills/' + id + '/amendments', {
         clauseNo: found ? Number(found[1]) : 1,
         wording: words,

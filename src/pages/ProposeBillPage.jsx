@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useCollection } from '../store/useCollection';
-import { seat, post, explain } from '../store/api';
+import { post, explain } from '../store/api';
+import { useFloor } from '../store/FloorContext';
 import PageIntro from '../components/common/PageIntro';
 import Receipt from '../components/common/Receipt';
 
@@ -8,6 +9,7 @@ const CATEGORIES = ['Environment', 'Technology & rights', 'Economy', 'Housing', 
 const ROMAN = ['I', 'II', 'III'];
 
 export default function ProposeBillPage() {
+  const { ensureSeat } = useFloor();
   const { add } = useCollection('bills');
   const [step, setStep] = useState(0);
   const [f, setF] = useState({ title: '', category: CATEGORIES[0], alias: '', desc: '', body: '' });
@@ -33,7 +35,7 @@ export default function ProposeBillPage() {
     const text = { title: f.title.trim(), desc: f.desc.trim(), body: f.body.trim(), category: f.category, alias: f.alias.trim() };
     setBusy(true);
     try {
-      await seat(text.alias); // the seat carries the display name, so the sponsor line is not "A citizen"
+      await ensureSeat(text.alias); // the seat carries the display name, so the sponsor line is not "A citizen"
       const made = await post('/bills', text);
       setFiled({ billId: made.id, ref: made.ref });
     } catch (err) {

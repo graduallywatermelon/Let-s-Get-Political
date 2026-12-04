@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useCollection } from '../store/useCollection';
-import { seat, post } from '../store/api';
+import { post } from '../store/api';
+import { useFloor } from '../store/FloorContext';
 import PageIntro from '../components/common/PageIntro';
 import Receipt from '../components/common/Receipt';
 
@@ -15,6 +16,7 @@ const EMPTY = {
 };
 
 export default function ProposeLedgerPage() {
+  const { ensureSeat } = useFloor();
   const { add } = useCollection('flipflops');
   const [f, setF] = useState(EMPTY);
   const [errs, setErrs] = useState({});
@@ -38,7 +40,7 @@ export default function ProposeLedgerPage() {
     setBusy(true);
     setNote(null);
     try {
-      await seat();
+      await ensureSeat();
       const made = await post('/ledger', f);
       setFiled({ ref: made.ref, id: made.id });
     } catch (err) {

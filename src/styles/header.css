@@ -202,3 +202,70 @@ header {
     animation: none
   }
 }
+
+/* floor status: one pill, fed by FloorContext, says whether the java process answered last we asked */
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.nav-floor {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--mute);
+  white-space: nowrap;
+}
+
+.nav-floor i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mute);
+  display: inline-block;
+}
+
+.nav-floor.live {
+  color: var(--green);
+  border-color: rgba(46, 75, 63, .3);
+}
+
+.nav-floor.live i {
+  background: #3F8F6B;
+  box-shadow: 0 0 0 3px rgba(63, 143, 107, .16);
+}
+
+.nav-floor.offline {
+  color: var(--gold);
+  border-color: rgba(169, 124, 47, .34);
+}
+
+.nav-floor.offline i {
+  background: var(--gold-lt);
+}
+
+@media (max-width: 760px) {
+  .nav-floor {
+    display: none;
+  }
+}
+
+/* the same status line, smaller, in the bar that every inner page wears */
+.fbar-floor {
+  font-size: 10px;
+  padding: 6px 10px;
+}
+
+@media (max-width: 1100px) {
+  .fbar-floor {
+    display: none;
+  }
+}

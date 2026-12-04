@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { get, cacheRead, cacheWrite } from './api';
+import { useFloorSafe } from './FloorContext';
 
 /**
  * Read an api path, with three things the plain fetch hook never gets right:
@@ -26,6 +27,7 @@ export function useApi(path, { every = 0, enabled = true, fallback = null } = {}
   const [offline, setOffline] = useState(false);
   const [loading, setLoading] = useState(live && cached == null);
   const mounted = useRef(true);
+  const tellFloor = useFloorSafe()?.report;
 
   const load = useCallback(async () => {
     if (!live) return;
@@ -37,13 +39,15 @@ export function useApi(path, { every = 0, enabled = true, fallback = null } = {}
       setOffline(false);
       setLoading(false);
       cacheWrite(path, data);
+      if (tellFloor) tellFloor('live');
     } catch (e) {
       if (!mounted.current) return;
       setError(e);
       setOffline(!!e.offline);
       setLoading(false);
+      if (tellFloor) tellFloor(e.offline ? 'offline' : 'live');
     }
-  }, [path, live]);
+  }, [path, live, tellFloor]);
 
   useEffect(() => {
     mounted.current = true;
@@ -78,6 +82,7 @@ export function useServerToggle(call) {
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
+  const tellFloor = useFloorSafe()?.report;
 
   const run = useCallback(
     async (on) => {
@@ -87,14 +92,16 @@ export function useServerToggle(call) {
         const out = await call(on);
         setResult(out);
         setPending(false);
+        if (tellFloor) tellFloor('live');
         return { ok: true, out };
       } catch (e) {
         setError(e);
         setPending(false);
+        if (tellFloor) tellFloor(e && e.offline ? 'offline' : 'live');
         return { ok: false, err: e };
       }
     },
-    [call],
+    [call, tellFloor],
   );
 
   return { run, pending, result, error, clear: () => setError(null) };

@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
+import { FloorProvider } from './store/FloorContext';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/cursor.css';
@@ -15,8 +16,10 @@ import './styles/final.css';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
+    <FloorProvider>
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </FloorProvider>
   </StrictMode>,
 );

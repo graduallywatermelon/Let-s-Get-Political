@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useCollection } from '../../store/useCollection';
-import { seat, post, serverId, explain } from '../../store/api';
+import { post, serverId, explain } from '../../store/api';
+import { useFloor } from '../../store/FloorContext';
 import { REPORT_REASONS } from '../../data/social';
 
 export default function ReportDialog({ open, kind, refId, subject, onClose }) {
+  const { ensureSeat } = useFloor();
   const { add } = useCollection('reports');
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
@@ -38,7 +40,7 @@ export default function ReportDialog({ open, kind, refId, subject, onClose }) {
     setBusy(true);
     setErr(null);
     try {
-      await seat();
+      await ensureSeat();
       await post('/reports', { kind, refId: String(refId), reason, note: note.trim() });
       finish();
     } catch (e2) {

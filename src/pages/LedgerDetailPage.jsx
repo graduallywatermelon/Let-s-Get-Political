@@ -3,7 +3,8 @@ import { useParams } from 'react-router-dom';
 import { useCollection } from '../store/useCollection';
 import { findLedger } from '../store/domain';
 import { useApi } from '../store/useApi';
-import { seat, post, del, serverId, explain } from '../store/api';
+import { post, del, serverId, explain } from '../store/api';
+import { useFloor } from '../store/FloorContext';
 import SmartAnchor from '../components/common/SmartAnchor';
 import Pill from '../components/common/Pill';
 import SourceLinks from '../components/common/SourceLinks';
@@ -12,6 +13,7 @@ import ReportDialog from '../components/common/ReportDialog';
 import { useReports } from '../store/useReports';
 
 export default function LedgerDetailPage() {
+  const { ensureSeat } = useFloor();
   const { id } = useParams();
   const { items: userEntries } = useCollection('flipflops');
   const { items: verifies, add, remove } = useCollection('verifies');
@@ -43,7 +45,7 @@ export default function LedgerDetailPage() {
     setBusy(true);
     setNote(null);
     try {
-      await seat();
+      await ensureSeat();
       const out = await (mine ? del : post)('/ledger/' + numeric + '/verify');
       setVerdict(out);
       await refresh();

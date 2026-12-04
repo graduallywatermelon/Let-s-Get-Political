@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useCollection } from '../../store/useCollection';
 import { useApi } from '../../store/useApi';
-import { seat, post, del, serverId, explain } from '../../store/api';
+import { post, del, serverId, explain } from '../../store/api';
+import { useFloor } from '../../store/FloorContext';
 import { tally } from '../../store/domain';
 import { fmtCount } from '../../store/local';
 
 export default function VotePanel({ bill }) {
+  const { ensureSeat } = useFloor();
   const { items, add, update } = useCollection('votes');
   const { data: fromServer, served, refresh } = useApi('/bills/' + bill.id + '/tally', {
     enabled: !!serverId(bill.id),
@@ -32,7 +34,7 @@ export default function VotePanel({ bill }) {
     setPending(true);
     setNote(null);
     try {
-      await seat();
+      await ensureSeat();
       const out = side === null ? await del('/bills/' + id + '/vote') : await post('/bills/' + id + '/vote', { side });
       setAnswer(out);
       setPending(false);

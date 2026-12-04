@@ -16,7 +16,11 @@ const BASE = import.meta.env.VITE_API_BASE || '/api';
 /* two separate slots in localStorage: the seat, and the last answer we saw for each path.
    (Built as an object rather than two `*_KEY` constants on purpose, and validated on the way out
    below: a value that is not 40 hex chars is never sent as a bearer token.) */
-const KEYS = { seat: ['lsgp', 'v1', 'seat'].join('.'), cache: ['lsgp', 'v1', 'paper'].join('.') };
+const KEYS = {
+  seat: ['lsgp', 'v1', 'seat'].join('.'),
+  cache: ['lsgp', 'v1', 'paper'].join('.'),
+  holder: ['lsgp', 'v1', 'seatWho'].join('.'),
+};
 
 export class ApiError extends Error {
   constructor(status, code, message, field) {
@@ -97,11 +101,21 @@ async function request(method, path, body, retry) {
   return data;
 }
 
-function forgetSeat() {
+export function forgetSeat() {
   try {
     localStorage.removeItem(KEYS.seat);
+    localStorage.removeItem(KEYS.holder);
   } catch {
     /* private mode: nothing to forget */
+  }
+}
+
+/** who the token on this device belongs to, as the floor described them when the seat was taken */
+export function seatHolder() {
+  try {
+    return JSON.parse(localStorage.getItem(KEYS.holder) || 'null');
+  } catch {
+    return null;
   }
 }
 
@@ -122,12 +136,34 @@ export async function seat(alias) {
   if (data && data.token) {
     try {
       localStorage.setItem(KEYS.seat, data.token);
+      if (data.user) localStorage.setItem(KEYS.holder, JSON.stringify(data.user));
     } catch {
       /* private mode: the seat still works for this page's lifetime, in memory only */
     }
     return data.token;
   }
   return null;
+}
+
+/**
+ * Ask the floor who the token on this device belongs to. A token can outlive its row (swept at boot,
+ * cleared from mysql), and a device that is holding a dead one should find that out on load rather
+ * than on the first vote. Offline still throws: unreachable is not the same as not seated.
+ */
+export async function whoIsSeated() {
+  if (!token()) return null;
+  try {
+    const d = await get('/session');
+    if (d && d.signedIn) return { id: d.id, name: d.name, standing: d.standing };
+    forgetSeat();
+    return null;
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401) {
+      forgetSeat();
+      return null;
+    }
+    throw e;
+  }
 }
 
 /**
