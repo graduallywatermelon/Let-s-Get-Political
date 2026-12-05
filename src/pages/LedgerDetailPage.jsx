@@ -13,7 +13,7 @@ import ReportDialog from '../components/common/ReportDialog';
 import { useReports } from '../store/useReports';
 
 export default function LedgerDetailPage() {
-  const { ensureSeat } = useFloor();
+  const { requireSeat } = useFloor();
   const { id } = useParams();
   const { items: userEntries } = useCollection('flipflops');
   const { items: verifies, add, remove } = useCollection('verifies');
@@ -42,10 +42,13 @@ export default function LedgerDetailPage() {
 
   const toggleVerify = async () => {
     if (!numeric) return (mine ? remove(localMine.id) : add({ entryId: r.id }, 'vf'));
+    if (!requireSeat('Sign in to vouch for this pair.')) {
+      setNote('Sign in to vouch for this pair.');
+      return;
+    }
     setBusy(true);
     setNote(null);
     try {
-      await ensureSeat();
       const out = await (mine ? del : post)('/ledger/' + numeric + '/verify');
       setVerdict(out);
       await refresh();

@@ -1,5 +1,5 @@
 import { navLinks } from '../../data/navLinks';
-import FloorStatus from '../common/FloorStatus';
+import AccountBox from '../common/AccountBox';
 import { useScrollProgress } from '../../hooks/useScrollProgress';
 import SmartAnchor from '../common/SmartAnchor';
 import BrandMark from './BrandMark';
@@ -21,7 +21,7 @@ export default function Header() {
             ))}
           </nav>
           <div className="nav-right">
-            <FloorStatus />
+            <AccountBox />
             <SmartAnchor className="nav-cta" href="#final" data-cursor="Enter">Enter the Floor</SmartAnchor>
           </div>
           <span id="progress" ref={barRef}></span>

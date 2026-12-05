@@ -1542,6 +1542,143 @@ a.ffcard:focus-visible .ff-open {
   margin-bottom: 24px
 }
 
+/* sign in / create an account. opened from anywhere through FloorContext, rendered once by App */
+.ac-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: rgba(20, 33, 58, .55);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  animation: acfade .25s ease
+}
+
+@keyframes acfade {
+  from {
+    opacity: 0
+  }
+}
+
+.ac-card {
+  width: min(440px, 100%);
+  background: var(--ivory);
+  border-top: 3px solid var(--navy);
+  padding: clamp(22px, 3vw, 34px);
+  animation: acpop .3s cubic-bezier(.4, 0, .3, 1)
+}
+
+@keyframes acpop {
+  from {
+    transform: translateY(18px);opacity: 0
+  }
+}
+
+.ac-card h4 {
+  margin: 4px 0 6px;
+  font-size: clamp(20px, 2.4vw, 26px);
+}
+
+.ac-kick {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.ac-why {
+  margin: 0 0 16px;
+  color: var(--mute);
+  font-size: 14px;
+}
+
+.ac-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 18px
+}
+
+.ac-tabs button {
+  border: 0;
+  background: none;
+  padding: 9px 14px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--mute);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+
+.ac-tabs button.on {
+  color: var(--navy);
+  border-bottom-color: var(--navy);
+}
+
+.ac-field {
+  display: block;
+  margin-bottom: 14px;
+}
+
+.ac-field span {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--mute);
+  margin-bottom: 6px;
+}
+
+.ac-field em {
+  font-style: normal;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.ac-field input {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  background: #fff;
+  font: inherit;
+  color: var(--ink);
+}
+
+.ac-field input:focus {
+  outline: none;
+  border-color: var(--navy);
+}
+
+.ac-err {
+  margin: 0 0 12px;
+  padding: 9px 11px;
+  background: rgba(163, 49, 46, .09);
+  border-left: 3px solid #A3312E;
+  color: #7E2622;
+  font-size: 13px;
+}
+
+.ac-hint {
+  margin: 0 0 18px;
+  color: var(--mute);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.ac-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
 .rd-backdrop {
   position: fixed;
   inset: 0;

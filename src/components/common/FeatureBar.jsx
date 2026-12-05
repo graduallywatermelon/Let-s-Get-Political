@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import FloorStatus from './FloorStatus';
+import AccountBox from './AccountBox';
 
 export default function FeatureBar() {
   return (
@@ -18,7 +18,7 @@ export default function FeatureBar() {
           </NavLink>
         </nav>
         <div className="fbar-cta">
-          <FloorStatus className="fbar-floor" />
+          <AccountBox className="fbar-acct" />
           <NavLink to="/bills/new" className="fbar-ghost" data-cursor="Draft">Draft a bill</NavLink>
           <NavLink to="/ledger/new" className="fbar-solid" data-cursor="Add">Add to the Ledger</NavLink>
         </div>

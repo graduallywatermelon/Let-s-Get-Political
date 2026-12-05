@@ -203,69 +203,71 @@ header {
   }
 }
 
-/* floor status: one pill, fed by FloorContext, says whether the java process answered last we asked */
+/* the account control: one button until you are signed in, then your name and a way out */
 .nav-right {
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
-.nav-floor {
+.nav-acct {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 7px 12px;
+  gap: 8px;
+  padding: 8px 14px;
   border: 1px solid var(--line);
   border-radius: 999px;
+  background: none;
+  font: inherit;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: .09em;
   text-transform: uppercase;
-  color: var(--mute);
+  color: var(--ink);
   white-space: nowrap;
+  cursor: pointer;
 }
 
-.nav-floor i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--mute);
-  display: inline-block;
-}
-
-.nav-floor.live {
-  color: var(--green);
-  border-color: rgba(46, 75, 63, .3);
-}
-
-.nav-floor.live i {
-  background: #3F8F6B;
-  box-shadow: 0 0 0 3px rgba(63, 143, 107, .16);
-}
-
-.nav-floor.offline {
+.nav-acct:hover {
   color: var(--gold);
-  border-color: rgba(169, 124, 47, .34);
+  border-color: rgba(169, 124, 47, .5);
 }
 
-.nav-floor.offline i {
-  background: var(--gold-lt);
+.nav-acct.signed {
+  color: var(--mute);
 }
 
-@media (max-width: 760px) {
-  .nav-floor {
-    display: none;
-  }
+.nav-acct.signed:hover {
+  color: var(--mute);
+  border-color: var(--line);
 }
 
-/* the same status line, smaller, in the bar that every inner page wears */
-.fbar-floor {
+.nav-acct-name {
+  max-width: 14ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nav-acct-out {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
   font-size: 10px;
-  padding: 6px 10px;
+  letter-spacing: .08em;
+  color: var(--mute);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.nav-acct-out:hover {
+  color: #A3312E;
 }
 
 @media (max-width: 1100px) {
-  .fbar-floor {
-    display: none;
+  .nav-acct {
+    padding: 7px 11px;
+    font-size: 10px;
   }
 }
