@@ -225,7 +225,7 @@ public class Writes {
 		if (note.length() > 500) {
 			throw new Problems.BadInput("note", "Five hundred characters is plenty for a flag.");
 		}
-		if (tooOften("report:" + me.id, Env.getInt("MAX_REPORTS_PER_HOUR", 6))) {
+		if (Limiter.tooOften("report:" + me.id, Env.getInt("MAX_REPORTS_PER_HOUR", 6))) {
 			throw new Problems.TooOften(
 					"You have flagged several things in the last hour. The moderator queue is short; try again later.");
 		}
@@ -240,7 +240,7 @@ public class Writes {
 		if (!looksLikeEmail(email)) {
 			throw new Problems.BadInput("email", "That is not an address the paper can be posted to.");
 		}
-		if (tooOften("sub:" + email.toLowerCase(), Env.getInt("MAX_SUBS_PER_HOUR", 20))) {
+		if (Limiter.tooOften("sub:" + email.toLowerCase(), Env.getInt("MAX_SUBS_PER_HOUR", 20))) {
 			throw new Problems.TooOften("That address has just been submitted several times. Try again in a moment.");
 		}
 		if (!Db.rows("select id from subscriptions where email=?", rs -> rs.getLong(1), email).isEmpty()) {
@@ -304,34 +304,13 @@ public class Writes {
 		return ref;
 	}
 
-	private static boolean looksLikeEmail(String s) {
+	static boolean looksLikeEmail(String s) {
 		if (s.length() < 6 || s.length() > 190) {
 			return false;
 		}
 		int at = s.indexOf('@');
 		int dot = s.indexOf('.', at + 1);
 		return at > 0 && dot > at + 1 && dot < s.length() - 1 && !s.contains(" ");
-	}
-
-	private final Map<String, ArrayList<Long>> hits = new java.util.concurrent.ConcurrentHashMap<String, ArrayList<Long>>();
-
-	private boolean tooOften(String key, int cap) {
-		long now = System.currentTimeMillis();
-		ArrayList<Long> at = hits.get(key);
-		if (at == null) {
-			at = new ArrayList<Long>();
-			hits.put(key, at);
-		}
-		synchronized (at) {
-			while (!at.isEmpty() && now - at.get(0) > 3600000L) {
-				at.remove(0);
-			}
-			if (at.size() >= cap) {
-				return true;
-			}
-			at.add(now);
-			return false;
-		}
 	}
 
 	private static String str(Map<String, Object> m, String key, String def) {

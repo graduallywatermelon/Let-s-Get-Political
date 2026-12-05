@@ -73,6 +73,8 @@ public class ApiServer {
 			code = send(ex, 429, Json.write(err("TOO_MANY", e.getMessage(), null)), "application/json");
 		} catch (Problems.NoSeat e) {
 			code = send(ex, 401, Json.write(err("NO_SEAT", e.getMessage(), null)), "application/json");
+		} catch (Problems.BadCredentials e) {
+			code = send(ex, 401, Json.write(err("BAD_CREDENTIALS", e.getMessage(), "pass")), "application/json");
 		} catch (NumberFormatException e) {
 			code = send(ex, 400, Json.write(err("BAD_ID", "ids are numbers or an L- pair ref, not words", "id")),
 					"application/json");
@@ -104,13 +106,21 @@ public class ApiServer {
 		}
 
 		if ("session".equals(root)) {
-			if (!get) {
-				return Signer.take(str(body, "alias"));
+			if (get) {
+				if (me == null) {
+					return Json.map("signedIn", false);
+				}
+				return Json.map("signedIn", true, "id", String.valueOf(me.id), "username", me.username, "name", me.name,
+						"standing", me.standing);
 			}
-			if (me == null) {
-				return Json.map("signedIn", false);
+			if ("DELETE".equals(method)) {
+				return Accounts.signOut(bearer(ex));
 			}
-			return Json.map("signedIn", true, "id", String.valueOf(me.id), "name", me.name, "standing", me.standing);
+			return Accounts.signIn(body);
+		}
+
+		if ("accounts".equals(root)) {
+			return get || seg.length > 3 ? null : Accounts.signUp(body);
 		}
 
 		if ("bills".equals(root)) {
@@ -252,11 +262,15 @@ public class ApiServer {
 	}
 
 	private static Signer who(HttpExchange ex) {
+		return Signer.find(bearer(ex));
+	}
+
+	private static String bearer(HttpExchange ex) {
 		String header = ex.getRequestHeaders().getFirst("Authorization");
 		if (header == null) {
 			return null;
 		}
-		return Signer.find(header.startsWith("Bearer ") ? header.substring(7).trim() : header.trim());
+		return header.startsWith("Bearer ") ? header.substring(7).trim() : header.trim();
 	}
 
 	private Map<String, Object> readBody(HttpExchange ex) throws IOException {
@@ -310,7 +324,8 @@ public class ApiServer {
 		read.add("GET /api/wiretap?origin=web|scraped&size=20&page=1 | /api/wiretap/{slug}");
 		read.add("GET /api/reports?kind=bill&refId=1");
 		List<Object> write = new ArrayList<Object>();
-		write.add("POST /api/session {alias}");
+		write.add("POST /api/accounts {username,pass,name?}  (sign up, answers with a token and signs you in)");
+		write.add("POST /api/session {username,pass}  |  GET /api/session  |  DELETE /api/session");
 		write.add("POST|DELETE /api/bills/{id}/vote {side}");
 		write.add("POST /api/comments {ref,text,standing}");
 		write.add("POST /api/bills/{id}/amendments {clauseNo,wording,rationale}");
@@ -376,10 +391,5 @@ public class ApiServer {
 
 	private static Map<String, Object> err(String code, String message, String field) {
 		return Json.map("error", Json.map("code", code, "message", message, "field", field));
-	}
-
-	private static String str(Map<String, Object> m, String key) {
-		Object v = m.get(key);
-		return v == null ? null : String.valueOf(v);
 	}
 }

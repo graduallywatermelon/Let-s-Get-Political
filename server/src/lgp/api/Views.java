@@ -383,12 +383,23 @@ public final class Views {
 	}
 
 	// all, or one desk: web (written for the site) / scraped (brought in by scripts/scrape_wiretap.py)
+	// the page is a wire, not one newspaper: row_number() gives each desk its own running order and the
+	// outer sort walks those rows one desk at a time, so the front page is the freshest from each desk in
+	// turn instead of whichever desk published last. aljazeera leads, then reuters, nytimes, tribune;
+	// anything the scraper learns next falls in behind them as 'other'.
 	public static Map<String, Object> wiretap(String origin, String size, String page) {
 		String only = origin == null || origin.isBlank() ? "" : origin.trim().toLowerCase();
 		int[] win = window(size, page);
-		int whole = (int) Db.count("wiretap_items");
-		List<Map<String, Object>> rows = Db.rows(
-				"select * from wiretap_items where ?='' or origin=? order by filed_dt desc, id asc limit ? offset ?",
+		Long found = Db.one("select count(*) from wiretap_items where ?='' or origin=?", rs -> rs.getLong(1), only,
+				only);
+		int whole = found == null ? 0 : found.intValue();
+		String desk = "case when w.source_key = '' then 'web' else substring_index(w.source_key, '-', 1) end";
+		List<Map<String, Object>> rows = Db.rows("select * from (select w.*, " + desk + " as desk,"
+				+ " case " + desk + " when 'web' then 0 when 'aljazeera' then 1 when 'reuters' then 2"
+				+ " when 'nytimes' then 3 else 4 end as desk_rank,"
+				+ " row_number() over (partition by " + desk + " order by w.filed_dt desc, w.id desc) as desk_slot"
+				+ " from wiretap_items w where (?='' or w.origin=?)) t"
+				+ " order by t.desk_slot asc, t.desk_rank asc, t.filed_dt desc, t.id asc limit ? offset ?",
 				rs -> wireRow(rs), only, only, Integer.valueOf(win[0] > 0 ? win[0] : whole),
 				Integer.valueOf(win[1]));
 		return Json.map("items", new ArrayList<Object>(rows), "page", Integer.valueOf(win[1] > 0 ? win[1] / win[0] + 1 : 1),

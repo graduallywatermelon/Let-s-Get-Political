@@ -38,7 +38,13 @@ public class Problems {
 
 	public static class NoSeat extends RuntimeException {
 		public NoSeat() {
-			super("take a seat first: POST /api/session, then send it as Authorization: Bearer <token>");
+			super("sign in first: POST /api/session {username, pass}, then send the token as Authorization: Bearer <token>");
+		}
+	}
+
+	public static class BadCredentials extends RuntimeException {
+		public BadCredentials() {
+			super("That name and password do not match.");
 		}
 	}
 }

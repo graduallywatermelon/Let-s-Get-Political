@@ -17,17 +17,18 @@ public class Signer {
 	public final String name;
 	public final String standing;
 	public final boolean admin;
+	public final String passHash;
 
-	private Signer(long id, String username, String name, String standing, boolean admin) {
+	private Signer(long id, String username, String name, String standing, boolean admin, String passHash) {
 		this.id = id;
 		this.username = username;
 		this.name = name;
 		this.standing = standing;
 		this.admin = admin;
+		this.passHash = passHash;
 	}
 
-	// nobody has passwords on this site, so a seat is a random token in the sessions table
-	private static String mint() {
+	public static String mint() {
 		byte[] bytes = new byte[20];
 		RND.nextBytes(bytes);
 		StringBuilder sb = new StringBuilder(40);
@@ -37,39 +38,11 @@ public class Signer {
 		return sb.toString();
 	}
 
-	private static boolean okAlias(String s) {
-		if (s.length() < 3 || s.length() > 32) {
-			return false;
-		}
-		for (int i = 0; i < s.length(); i++) {
-			char c = s.charAt(i);
-			if (!Character.isLetterOrDigit(c) && c != '.' && c != '_' && c != '-') {
-				return false;
-			}
-		}
-		return true;
-	}
-
-	public static Map<String, Object> take(String alias) {
-		String want = alias == null ? "" : alias.trim();
-		Signer me = null;
-		if (okAlias(want)) {
-			me = byUsername(want.toLowerCase());
-		}
-		if (me == null) {
-			String username;
-			do {
-				username = "guest-" + Long.toString(Math.abs(RND.nextLong()), 36).substring(0, 8);
-			} while (byUsername(username) != null);
-			String display = want.isEmpty() ? "A citizen" : cut(want, 60);
-			long id = Db.ins("insert into users(username,display_name,standing) values(?,?,?)", username, display,
-					"Citizen of the web floor");
-			me = byId(id);
-		}
+	public static Map<String, Object> seat(Signer me) {
 		String token = mint();
 		Db.ins("insert into sessions(token,user_id) values(?,?)", token, me.id);
 		return Json.map("token", token, "user", view(me), "note",
-				"keep this in localStorage and send it as: Authorization: Bearer <token>");
+				"send it as: Authorization: Bearer <token> on every write");
 	}
 
 	public static Signer find(String token) {
@@ -90,17 +63,17 @@ public class Signer {
 		return Db.upd("delete from sessions where last_seen < ?", since);
 	}
 
-	private static Signer byUsername(String username) {
+	public static Signer byUsername(String username) {
 		return Db.one("select * from users where username=?", rs -> map(rs), username);
 	}
 
-	private static Signer byId(long id) {
+	public static Signer byId(long id) {
 		return Db.one("select * from users where id=?", rs -> map(rs), id);
 	}
 
 	private static Signer map(java.sql.ResultSet rs) throws java.sql.SQLException {
 		return new Signer(rs.getLong("id"), rs.getString("username"), rs.getString("display_name"),
-				rs.getString("standing"), rs.getInt("is_admin") > 0);
+				rs.getString("standing"), rs.getInt("is_admin") > 0, rs.getString("pass_hash"));
 	}
 
 	public String debaterName() {
