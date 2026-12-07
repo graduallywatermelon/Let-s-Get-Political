@@ -7,9 +7,8 @@ import { relTime } from '../store/local';
 import { useApi } from '../store/useApi';
 import {
   FEED_FILTERS, wiretapFeed, wiretapTicker, wiretapStreams, sittings, FLOORS, DEFAULT_FLOOR,
+  KIND_LABEL, deskOf, kindLabel,
 } from '../data/wiretapItems';
-
-const KIND_LABEL = { vote: 'At the polls', street: 'In the streets', house: 'In the house' };
 
 function useClock(tz) {
   const [now, setNow] = useState(() => Date.now());
@@ -42,11 +41,11 @@ function Dispatch({ d, open, onToggle }) {
   return (
     <article className="wd card reveal" data-open={open ? 'true' : 'false'}>
       <div className="wd-head">
-        <span className="wd-code serif">{d.code}</span>
+        {d.code ? <span className="wd-code serif">{d.code}</span> : null}
         <div className="wd-titles">
           <div className="wd-meta">
-            <em>{d.place}</em>
-            <span className={'wd-kind k-' + d.kind}>{KIND_LABEL[d.kind]}</span>
+            <em>{deskOf(d)}</em>
+            <span className={'wd-kind k-' + d.kind}>{kindLabel(d)}</span>
             <time dateTime={d.filed}>{relTime(d.filed)}</time>
           </div>
           <h3 className="serif">
@@ -70,6 +69,7 @@ function Dispatch({ d, open, onToggle }) {
         {d.body.map((p, i) => <p className="wd-p" key={i}>{p}</p>)}
         <div className="wd-src">
           <span className="wd-src-k">Where this comes from</span>
+          {d.place ? <span className="wd-wire">filed from {d.place}</span> : null}
           <ul>
             {d.srcs.map((s) => (
               <li key={s.url}>
@@ -174,13 +174,14 @@ export default function WiretapPage() {
     if (kind !== 'all' && kind !== 'home' && d.kind !== kind) return false;
     const needle = q.trim().toLowerCase();
     if (!needle) return true;
-    return (d.headline + ' ' + d.standfirst + ' ' + d.country + ' ' + d.place + ' ' + d.body.join(' ')).toLowerCase().includes(needle);
+    const hay = [d.headline, d.standfirst, d.country, d.place, deskOf(d), d.body.join(' ')].join(' ');
+    return hay.toLowerCase().includes(needle);
   }), [kind, q, feed]);
   const filtering = kind !== 'all' || q.trim() !== '';
   return (
     <div className="wrap wiretap">
       <PageIntro kicker="The Wiretap &middot; what the world is deciding today"
-        lede={<>{feed.length} dispatches, {new Set(feed.map((d) => d.country)).size} countries, one page. Votes counted, streets moving and houses sitting &mdash; each dispatch with
+        lede={<>{feed.length} dispatches from {new Set(feed.map((d) => String(d.source || 'written').split('-')[0])).size} desks, one page, taken in turn. Votes counted, streets moving and houses sitting &mdash; each dispatch with
           its numbers and the reports behind them, and the floor of <em>your own</em> legislature running beside it.</>}>
         The Wiretap.<br /><em>Where the world is arguing,</em><br />today.
       </PageIntro>
@@ -191,7 +192,7 @@ export default function WiretapPage() {
         <div className="wcol">
           <div className="toolbar reveal">
             <div className="tb-filters" role="group" aria-label="Filter the wiretap by what is happening">
-              {FEED_FILTERS.map(([k, label]) => (
+              {FEED_FILTERS.filter(([k]) => k === 'all' || counts[k] > 0).map(([k, label]) => (
                 <button key={k} className={'chip' + (kind === k ? ' on' : '')} onClick={() => setKind(k)}
                   aria-pressed={kind === k} data-cursor="Filter">
                   {label}<span className="chip-n">{counts[k]}</span>

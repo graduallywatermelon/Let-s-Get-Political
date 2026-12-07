@@ -1,13 +1,48 @@
 // The Wiretap — filed dispatches, the live floor, and the sitting diary.
 // Everything here is dated, sourced and re-openable. Demo copy as of Tue 27–Wed 28 Oct 2026.
 
+// Six desks and a catch-all. A tiger recaptured and a factory blast were both being filed "in the
+// house", which is a claim about a legislature that neither of them makes.
+export const KIND_LABEL = {
+  vote: 'At the polls',
+  street: 'On the streets',
+  house: 'In the house',
+  court: 'In court',
+  policy: 'Policy & trade',
+  crisis: 'Crisis desk',
+  wire: 'From the wire',
+};
+
 export const FEED_FILTERS = [
   ['all', 'Everything filed'],
   ['vote', 'At the polls'],
-  ['street', 'In the streets'],
+  ['street', 'On the streets'],
   ['house', 'In the house'],
+  ['court', 'In court'],
+  ['policy', 'Policy & trade'],
+  ['crisis', 'Crisis desk'],
+  ['wire', 'From the wire'],
   ['home', 'Your own floor'],
 ];
+
+// The row used to lead with the city the desk sits in — "Doha", "London" — which told a reader
+// nothing about who filed the dispatch. These are the names on the paper, keyed on the desk half of
+// source_key. Everything without a desk is written content, and this site's own wire is LSGP Wire.
+export const DESK_LABEL = {
+  aljazeera: 'Al Jazeera',
+  reuters: 'Reuters',
+  nytimes: 'The New York Times',
+  tribune: 'Chandigarh Tribune',
+};
+
+export function deskOf(d) {
+  const key = String((d && d.source) || '').split('-')[0];
+  return DESK_LABEL[key] || 'LSGP Wire';
+}
+
+export function kindLabel(d) {
+  return KIND_LABEL[d && d.kind] || KIND_LABEL.wire;
+}
 
 export const wiretapFeed = [
   {
