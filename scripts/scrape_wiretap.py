@@ -64,10 +64,36 @@ STREET = ('protest', 'rally', 'march', 'dharna', 'demonstration', 'strike', 'cla
 BALLOT = ('election', 'electoral', 'vote', 'voter', 'ballot', 'candidate', 'poll', 'referendum',
           'mandate', 'campaign', 'party', 'parties', 'assembly seat', 'majority')
 
-# the feeds carry sport and film as well; this is a political wiretap, so those are dropped
-NOISE = ('vs ', 'premier league', 'football', 'cricket', 'tennis', 'nba', 'boxing', 'olympic',
-         'ipl', 'match win', 'movie', 'film review', 'box office', 'trailer', 'song', 'celebrity',
-         'horoscope', 'zodiac', 'recipe', 'game', 'tournament', 'beauty', 'fashion week')
+# the feeds carry sport and film as well; this is a political wiretap, so those are dropped.
+# whole words only, because 'actor' lives inside 'factory' and a factory bombing is not cinema
+NOISE = ('vs', 'premier league', 'football', 'footballer', 'cricket', 'batsman', 'bowler', 'wicket',
+         'tennis', 'nba', 'boxing', 'olympic', 'olympics', 'ipl', 'match win', 'match', 'goal',
+         'goals', 'medal', 'medals', 'golf', 'championship', 'champion', 'tournament', 'stadium',
+         'movie', 'movies', 'film review', 'film', 'box office', 'trailer', 'song', 'singer',
+         'concert', 'album', 'bollywood', 'hollywood', 'actor', 'actors', 'actress', 'celebrity',
+         'musical', 'premiere', 'red carpet', 'web series', 'horoscope', 'zodiac', 'recipe',
+         'beauty', 'fashion week', 'game', 'games', 'series win', 'points table')
+
+# a word list alone is still too blunt: "judge deals blow to trump's golf course project" carries a
+# sport word and is a court ruling. anything on this list keeps its dispatch, noise word or not.
+CIVIC = ('president', 'pm', 'premier', 'prime minister', 'minister', 'ministers', 'ministry',
+         'government', 'govt', 'parliament', 'parliamentary', 'assembly', 'vidhan', 'council',
+         'councillor', 'court', 'courts', 'judiciary', 'judge', 'judges', 'ruling', 'rulings',
+         'verdict', 'law', 'laws', 'legal', 'bill', 'bills', 'act', 'policy', 'policies',
+         'reform', 'election', 'elections', 'vote', 'votes', 'voting', 'voter', 'voters',
+         'ballot', 'ballots', 'poll', 'polls', 'referendum', 'party', 'parties', 'candidate',
+         'candidates', 'campaign', 'majority', 'mandate', 'protest', 'protests', 'rally',
+         'march', 'strike', 'strikes', 'hartal', 'bandh', 'union', 'unions', 'farmers',
+         'student', 'students', 'police', 'arrest', 'arrested', 'detained', 'killed', 'died',
+         'death', 'deaths', 'injure', 'injured', 'blast', 'blasts', 'bomb', 'bombs', 'attack',
+         'attackers', 'war', 'wars', 'warfare', 'ceasefire', 'conflict', 'security', 'terror',
+         'militant',
+         'army', 'missile', 'nuclear', 'sanction', 'sanctions', 'treaty', 'treaties', 'deal',
+         'deals', 'agreement', 'trade', 'tariff', 'tariffs', 'budget', 'tax', 'taxes', 'taxation',
+         'spending', 'immigration', 'border', 'embassy', 'diplomat', 'diplomacy', 'un',
+         'united nations', 'nato', 'senator', 'senators', 'congress', 'mp', 'mps', 'mla', 'mlas',
+         'governor', 'mayor', 'municipal', 'ward', 'cabinet', 'opposition', 'coalition',
+         'resigns', 'resignation', 'lawmaker', 'lawmakers')
 
 
 def classify(headline):
@@ -170,12 +196,20 @@ def tribune_items(text, desk):
     return out
 
 
+def whole_words(words):
+    """one regex for a word list, matching whole words so 'actor' cannot match inside 'factory'"""
+    return re.compile(r'\b(?:' + '|'.join(re.escape(w.strip()) for w in words) + r')\b')
+
+
+NOISE_WORDS = whole_words(NOISE)
+CIVIC_WORDS = whole_words(CIVIC)
+
+
 def is_noise(row):
-    h = (' ' + row['headline'].lower() + ' ')
-    for w in NOISE:
-        if w in h:
-            return True
-    return False
+    h = row['headline'].lower()
+    if not NOISE_WORDS.search(h):
+        return False
+    return not CIVIC_WORDS.search(h)
 
 
 def gather(desk, limit, keep_noise=False):
@@ -260,6 +294,39 @@ def load_into_mysql(sql, quiet):
     return True
 
 
+def ask_mysql(sql, quiet):
+    """runs sql and hands back the rows, tab separated (mysql -N -B). '' when it failed"""
+    mysql_bin = env_value('MYSQL_BIN', 'mysql')
+    cmd = [mysql_bin, '-h', env_value('DB_HOST', 'localhost'), '-P', env_value('DB_PORT', '3306'),
+           '-u', env_value('DB_USER', 'root'), '-D', env_value('DB_NAME', 'lgp_web'),
+           '-N', '-B', '--default-character-set=utf8mb4']
+    env = dict(os.environ)
+    env['MYSQL_PWD'] = env_value('DB_PASS', '')
+    run = subprocess.run(cmd, input=sql.encode('utf-8'), capture_output=True, env=env)
+    if run.returncode != 0:
+        print('mysql said: ' + run.stderr.decode('utf-8', 'replace').strip())
+        return []
+    return run.stdout.decode('utf-8', 'replace').splitlines()
+
+
+def purge_noise(quiet):
+    """deletes the scraped rows that the current noise filter would not have fetched, so a table
+    filled before the filter widened does not keep showing a golf result on the front page"""
+    found = ask_mysql("select slug, headline from wiretap_items where origin='scraped'", quiet)
+    hits = [line.split('\t', 1) for line in found if line.strip()]
+    hits = [r for r in hits if len(r) == 2 and is_noise({'headline': r[1]})]
+    if not hits:
+        print('   nothing to purge: no scraped dispatch reads as sport or film')
+        return True
+    sql = ['set names utf8mb4;']
+    for slug_name, headline in hits:
+        print('   drop  %s' % headline[:72])
+        sql.append("delete c from comments c join wiretap_items w on w.id = c.target_id"
+                   " where c.target_type='WIRETAP' and w.slug=%s;" % quote(slug_name))
+        sql.append("delete from wiretap_items where slug=%s;" % quote(slug_name))
+    return load_into_mysql('\n'.join(sql) + '\n', quiet)
+
+
 def prune_sql(desks_rows):
     """drop the scraped rows of a desk that this run did not find again (a desk that fetched
     nothing is left alone, so a dead feed cannot empty the table)"""
@@ -291,7 +358,10 @@ def main():
     ap.add_argument('--out', default=OUT_JSON, help='where to write the json')
     ap.add_argument('--print-sql', action='store_true', help='also print the sql that would run')
     ap.add_argument('--wipe', action='store_true', help='delete rows with origin=scraped and stop')
-    ap.add_argument('--keep-noise', action='store_true', help='keep the sport and film items too')
+    ap.add_argument('--keep-noise', action='store_true',
+                    help='keep the sport and film items too (a civic word in the headline keeps it anyway)')
+    ap.add_argument('--purge-noise', action='store_true',
+                    help='delete the scraped rows already stored that the noise filter would not fetch, and stop')
     ap.add_argument('--prune', action='store_true',
                     help='also delete scraped rows of the fetched desks that this run did not find again')
     ap.add_argument('--quiet', action='store_true')
@@ -300,6 +370,11 @@ def main():
     if a.wipe:
         ok = wipe(a.quiet)
         print('scraped dispatches removed' if ok else 'wipe failed')
+        return 0 if ok else 1
+
+    if a.purge_noise:
+        ok = purge_noise(a.quiet)
+        print('scraped dispatches purged' if ok else 'purge failed')
         return 0 if ok else 1
 
     wanted = [d for d in DESKS if not a.only or d['key'] in [w.strip().lower() for w in a.only.split(',')]]

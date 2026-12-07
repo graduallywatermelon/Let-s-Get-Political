@@ -8,6 +8,7 @@ rem scrape-wiretap.bat --wipe       take all the scraped ones out again
 rem scrape-wiretap.bat --only tribune,reuters --limit 3
 rem scrape-wiretap.bat --print-sql  show the insert statements instead of only running them
 rem scrape-wiretap.bat --load --prune   take out what fell off the feed since the last run
+rem scrape-wiretap.bat --purge-noise    delete the stored rows that read as sport or film, and stop
 rem anything you type is passed to scripts\scrape_wiretap.py
 
 set PY=
