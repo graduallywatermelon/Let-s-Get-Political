@@ -17,6 +17,12 @@ public final class Views {
 		return s == null ? "" : s;
 	}
 
+	// a dispatch knows its desk by the first half of source_key; wiretap_desks holds the name on the
+	// paper and where we rate that paper (-3 left to +3 right). written dispatches join to nothing,
+	// which is why the lean is coalesced to 0 rather than left null
+	private static final String WIRE_JOIN = " left join wiretap_desks d on d.desk_key"
+			+ " = substring_index(w.source_key, '-', 1)";
+
 	// one page of a list, plus how many rows the whole question has. total stays -1 when nobody
 	// asked for a page, because then no counting query ran and the list is simply as long as it is.
 	public static class Slice {
@@ -379,14 +385,17 @@ public final class Views {
 				Json.readList(nz(rs.getString("body"))), "figures", Json.readList(nz(rs.getString("figures"))), "srcs",
 				Json.readList(nz(rs.getString("sources"))), "comments", counted == null ? 0 : counted.intValue(),
 				"flags", flags == null ? 0 : flags.intValue(), "origin", nz(rs.getString("origin")), "source",
-				nz(rs.getString("source_key")), "filedAt", iso(rs.getTimestamp("filed_dt")));
+				nz(rs.getString("source_key")), "filedAt", iso(rs.getTimestamp("filed_dt")),
+				"deskLabel", nz(rs.getString("desk_label")), "lean", Integer.valueOf(rs.getInt("desk_lean")),
+				"story", nz(rs.getString("story_key")), "peers", Integer.valueOf(rs.getInt("story_peers")));
 	}
 
 	// all, or one desk: web (written for the site) / scraped (brought in by scripts/scrape_wiretap.py)
 	// the page is a wire, not one newspaper: row_number() gives each desk its own running order and the
-	// outer sort walks those rows one desk at a time, so the front page is the freshest from each desk in
-	// turn instead of whichever desk published last. aljazeera leads, then reuters, nytimes, tribune;
-	// anything the scraper learns next falls in behind them as 'other'.
+	// outer sort walks those rows one desk at a time, so the front page is the freshest dispatch from
+	// each desk in turn instead of whichever desk published last. within one turn the desks are ordered
+	// by distance from the centre and then by lean, so the top of the page shows the wires, then the
+	// left and the right of the same day's news side by side.
 	public static Map<String, Object> wiretap(String origin, String size, String page) {
 		String only = origin == null || origin.isBlank() ? "" : origin.trim().toLowerCase();
 		int[] win = window(size, page);
@@ -395,11 +404,12 @@ public final class Views {
 		int whole = found == null ? 0 : found.intValue();
 		String desk = "case when w.source_key = '' then 'web' else substring_index(w.source_key, '-', 1) end";
 		List<Map<String, Object>> rows = Db.rows("select * from (select w.*, " + desk + " as desk,"
-				+ " case " + desk + " when 'web' then 0 when 'aljazeera' then 1 when 'reuters' then 2"
-				+ " when 'nytimes' then 3 else 4 end as desk_rank,"
+				+ " d.label as desk_label, ifnull(d.lean, 0) as desk_lean,"
+				+ " (select count(*) from wiretap_items s where w.story_key is not null and s.story_key = w.story_key) as story_peers,"
 				+ " row_number() over (partition by " + desk + " order by w.filed_dt desc, w.id desc) as desk_slot"
-				+ " from wiretap_items w where (?='' or w.origin=?)) t"
-				+ " order by t.desk_slot asc, t.desk_rank asc, t.filed_dt desc, t.id asc limit ? offset ?",
+				+ " from wiretap_items w" + WIRE_JOIN + " where (?='' or w.origin=?)) t"
+				+ " order by t.desk_slot asc, abs(t.desk_lean) asc, t.desk_lean asc,"
+				+ " case when t.desk='web' then 0 else 1 end asc, t.desk asc, t.filed_dt desc, t.id asc limit ? offset ?",
 				rs -> wireRow(rs), only, only, Integer.valueOf(win[0] > 0 ? win[0] : whole),
 				Integer.valueOf(win[1]));
 		return Json.map("items", new ArrayList<Object>(rows), "page", Integer.valueOf(win[1] > 0 ? win[1] / win[0] + 1 : 1),
@@ -414,8 +424,23 @@ public final class Views {
 						rs -> (Object) Json.list(nz(rs.getString("day_label")), nz(rs.getString("note"))))));
 	}
 
+	// every desk that filed this week's version of one event, left to right. this is what the compare
+	// block on a dispatch reads: the same quake, one paper saying 39 and another saying 14
+	public static Map<String, Object> wireStory(String key) {
+		List<Map<String, Object>> rows = Db.rows("select w.*, d.label as desk_label, ifnull(d.lean, 0) as desk_lean,"
+				+ " (select count(*) from wiretap_items s where s.story_key = w.story_key) as story_peers"
+				+ " from wiretap_items w" + WIRE_JOIN + " where w.story_key=?"
+				+ " order by ifnull(d.lean, 0) asc, w.filed_dt desc", rs -> wireRow(rs), key);
+		if (rows.isEmpty()) {
+			return null;
+		}
+		return Json.map("story", key, "items", new ArrayList<Object>(rows));
+	}
+
 	public static Map<String, Object> wiretapOne(String slug, Long me) {
-		Map<String, Object> row = Db.one("select * from wiretap_items where slug=?", rs -> wireRow(rs), slug);
+		Map<String, Object> row = Db.one("select w.*, d.label as desk_label, ifnull(d.lean, 0) as desk_lean,"
+				+ " (select count(*) from wiretap_items s where w.story_key is not null and s.story_key = w.story_key) as story_peers"
+				+ " from wiretap_items w" + WIRE_JOIN + " where w.slug=?", rs -> wireRow(rs), slug);
 		if (row == null) {
 			return null;
 		}

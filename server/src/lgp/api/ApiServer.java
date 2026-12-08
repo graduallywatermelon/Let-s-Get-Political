@@ -220,6 +220,13 @@ public class ApiServer {
 			if (seg.length == 4) {
 				return Views.wiretapOne(slug, idOf(me));
 			}
+			if ("story".equals(slug) && seg.length == 5 && get) {
+				Map<String, Object> story = Views.wireStory(seg[4]);
+				if (story == null) {
+					throw new Problems.NotFound("Nothing filed under that story.");
+				}
+				return story;
+			}
 			if ("comments".equals(seg[4]) && get) {
 				return commentsFor("WIRETAP", slug, idOf(me), ex, q);
 			}
@@ -321,7 +328,7 @@ public class ApiServer {
 		read.add("GET /api/bills/{id} | /clauses | /amendments | /tally | /comments");
 		read.add("GET /api/comments?ref=bill:1 | ledger:L-01 | wiretap:<slug>  (size= and page= work here too)");
 		read.add("GET /api/ledger?org=&q= | /api/ledger/L-01");
-		read.add("GET /api/wiretap?origin=web|scraped&size=20&page=1 | /api/wiretap/{slug}");
+		read.add("GET /api/wiretap?origin=web|scraped&size=20&page=1 | /api/wiretap/{slug} | /api/wiretap/story/{key}");
 		read.add("GET /api/reports?kind=bill&refId=1");
 		List<Object> write = new ArrayList<Object>();
 		write.add("POST /api/accounts {username,pass,name?}  (sign up, answers with a token and signs you in)");

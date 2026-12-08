@@ -123,6 +123,19 @@ check "thin context is refused" "400" "$(code -X POST $B/ledger -H "Authorizatio
 note "the wiretap"
 check "written dispatches listed" "8" "$(curl -s "$B/wiretap?origin=web" | json "len(d['items'])")"
 check "a scraped desk answers too" "200" "$(code "$B/wiretap?origin=scraped")"
+check "the front of the wire is not one desk" "True" "$(curl -s "$B/wiretap?origin=scraped&size=40" | json "len({i['source'].split('-')[0] for i in d['items'][:8]}) >= 3")"
+check "no desk takes more than 3 of the first 8" "True" "$(curl -s "$B/wiretap?origin=scraped&size=40" | json "max([sum(1 for i in d['items'][:8] if i['source'].startswith(p)) for p in {i['source'].split('-')[0] for i in d['items'][:8]}]) <= 3")"
+check "every dispatch names its paper and where that paper sits" "True" "$(curl -s "$B/wiretap?origin=scraped&size=80" | json "all(-3 <= i['lean'] <= 3 and i.get('deskLabel') for i in d['items'])")"
+check "at least eight desks file on the wire" "True" "$(curl -s "$B/wiretap?origin=scraped&size=80" | json "len({i['deskLabel'] for i in d['items']}) >= 8")"
+check "and the desks span both sides of the spectrum" "True" "$(curl -s "$B/wiretap?origin=scraped&size=80" | json "any(i['lean'] < 0 for i in d['items']) and any(i['lean'] > 0 for i in d['items'])")"
+STORY=$(curl -s "$B/wiretap?origin=scraped&size=80" | json "([i['story'] for i in d['items'] if i.get('peers',1) > 1] or ['none'])[0]")
+check "one event filed by two desks answers with both" "True" "$(curl -s "$B/wiretap/story/${STORY//\"/}" | json "len(d['items']) >= 2")"
+check "read left to right" "True" "$(curl -s "$B/wiretap/story/${STORY//\"/}" | json "[i['lean'] for i in d['items']] == sorted(i['lean'] for i in d['items'])")"
+check "a story nobody filed is 404" "404" "$(code "$B/wiretap/story/no-such-story")"
+check "a desk counts its own rows" "True" "$(curl -s "$B/wiretap?origin=web&size=500" | json "d['total'] == len(d['items'])")"
+TOTALS=$(curl -s "$B/wiretap?size=500" | json "d['total']")
+SPLIT=$(( $(curl -s "$B/wiretap?origin=scraped&size=500" | json "d['total']") + $(curl -s "$B/wiretap?origin=web&size=500" | json "d['total']") ))
+check "and the desks add up to the whole wire" "$TOTALS" "$SPLIT"
 check "one dispatch" "200" "$(code $B/wiretap/mansa-body)"
 check "its body came back as paragraphs" "2" "$(curl -s $B/wiretap/mansa-body | json "len(d['body'])")"
 check "the sitting diary is there" "5" "$(curl -s $B/wiretap | json "len(d['sittings'])")"

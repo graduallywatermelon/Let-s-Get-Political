@@ -58,8 +58,18 @@ class FloorApiTest {
 		return HTTP.send(b.build(), HttpResponse.BodyHandlers.ofString());
 	}
 
+	/** every write needs an account, so the http tests register a fresh citizen each time */
 	static String takeSeat() throws Exception {
-		HttpResponse<String> r = send("POST", "/session", "{}", null);
+		return join("junit" + System.nanoTime());
+	}
+
+	static HttpResponse<String> join(String username, String pass, String name) throws Exception {
+		return send("POST", "/accounts",
+				"{\"username\":\"" + username + "\",\"pass\":\"" + pass + "\",\"name\":\"" + name + "\"}", null);
+	}
+
+	static String join(String username) throws Exception {
+		HttpResponse<String> r = join(username, "floorpass42", "JUnit Clerk");
 		assertEquals(200, r.statusCode());
 		return String.valueOf(Json.readObject(r.body()).get("token"));
 	}
@@ -162,6 +172,8 @@ class FloorApiTest {
 		HttpResponse<String> r = send("GET", "/session", null, token);
 		assertEquals(200, r.statusCode());
 		assertTrue(r.body().contains("\"signedIn\":true"));
+		assertTrue(r.body().contains("\"username\""));
+		assertTrue(r.body().contains("JUnit Clerk"));
 	}
 
 	@Test
@@ -220,5 +232,160 @@ class FloorApiTest {
 		HttpResponse<String> r = send("GET", "/wiretap", null, null);
 		assertEquals(200, r.statusCode());
 		assertTrue(r.body().contains("origin"));
+	}
+
+	@Test
+	@Order(17)
+	void anAccountIsRegisteredAndSignedStraightIn() throws Exception {
+		String name = "junit" + System.nanoTime();
+		HttpResponse<String> made = join(name, "floorpass42", "Preet Kaur");
+		assertEquals(200, made.statusCode());
+		assertTrue(made.body().contains("Preet Kaur"));
+		String t = String.valueOf(Json.readObject(made.body()).get("token"));
+		HttpResponse<String> who = send("GET", "/session", null, t);
+		assertTrue(who.body().contains("\"signedIn\":true"));
+		HttpResponse<String> again = send("POST", "/session", "{\"username\":\"" + name + "\",\"pass\":\"floorpass42\"}", null);
+		assertEquals(200, again.statusCode());
+		assertNotEquals(t, String.valueOf(Json.readObject(again.body()).get("token")));
+	}
+
+	@Test
+	@Order(18)
+	void aNameAlreadyOnTheRegisterIsRefused() throws Exception {
+		String name = "junit" + System.nanoTime();
+		assertEquals(200, join(name, "floorpass42", "Once").statusCode());
+		HttpResponse<String> twice = join(name, "floorpass42", "Twice");
+		assertEquals(409, twice.statusCode());
+		assertTrue(twice.body().contains("register"));
+	}
+
+	@Test
+	@Order(19)
+	void aWrongPasswordAndAnUnknownNameFailTheSameWay() throws Exception {
+		String name = "junit" + System.nanoTime();
+		join(name, "floorpass42", "Kept");
+		HttpResponse<String> wrongPass = send("POST", "/session",
+				"{\"username\":\"" + name + "\",\"pass\":\"otherpass42\"}", null);
+		HttpResponse<String> nobody = send("POST", "/session",
+				"{\"username\":\"nosuchperson99\",\"pass\":\"otherpass42\"}", null);
+		assertEquals(401, wrongPass.statusCode());
+		assertEquals(401, nobody.statusCode());
+		assertTrue(wrongPass.body().contains("BAD_CREDENTIALS"));
+		assertEquals(nobody.body(), wrongPass.body());
+		assertFalse(wrongPass.body().contains("unknown name"));
+	}
+
+	@Test
+	@Order(20)
+	void aPasswordHasToShowSomethingForItself() throws Exception {
+		HttpResponse<String> shortOne = join("junit" + System.nanoTime(), "ab1", "Short");
+		assertEquals(400, shortOne.statusCode());
+		assertTrue(shortOne.body().contains("\"field\":\"pass\""));
+		HttpResponse<String> noDigit = join("junit" + System.nanoTime(), "alphabetical", "NoDigit");
+		assertEquals(400, noDigit.statusCode());
+		HttpResponse<String> weirdName = join("junit two", "floorpass42", "Spaces");
+		assertEquals(400, weirdName.statusCode());
+		assertTrue(weirdName.body().contains("\"field\":\"username\""));
+	}
+
+	@Test
+	@Order(21)
+	void signingOutEndsTheTokenEverywhereNotJustHere() throws Exception {
+		String t = takeSeat();
+		assertEquals(200, send("GET", "/session", null, t).statusCode());
+		assertEquals(200, send("DELETE", "/session", null, t).statusCode());
+		assertEquals(401, send("POST", "/bills/1/vote", "{\"side\":\"aye\"}", t).statusCode());
+		assertTrue(send("GET", "/session", null, t).body().contains("\"signedIn\":false"));
+	}
+
+	@Test
+	@Order(22)
+	void nobodyIsSeatedQuietlyAnymore() throws Exception {
+		assertEquals(401, send("POST", "/session", "{}", null).statusCode());
+		assertEquals(401, send("POST", "/bills/1/vote", "{\"side\":\"aye\"}", null).statusCode());
+	}
+
+	@Test
+	@Order(23)
+	void theWiretapRotatesBetweenDesksRatherThanLeadingWithOne() throws Exception {
+		Map<?, ?> body = Json.readObject(send("GET", "/wiretap?origin=scraped&size=40", null, null).body());
+		List<?> items = (List<?>) body.get("items");
+		assertTrue(items.size() >= 8, "not enough scraped dispatches to judge: run scrape-wiretap.bat");
+		Map<String, Integer> desks = new java.util.LinkedHashMap<String, Integer>();
+		for (Object o : items.subList(0, 8)) {
+			String key = String.valueOf(((Map<?, ?>) o).get("source"));
+			String desk = key.contains("-") ? key.substring(0, key.indexOf('-')) : key;
+			Integer seen = desks.get(desk);
+			desks.put(desk, seen == null ? Integer.valueOf(1) : Integer.valueOf(seen.intValue() + 1));
+		}
+		assertTrue(desks.size() >= 3, "the first eight come from " + desks.size() + " desk(s): " + desks);
+		for (Map.Entry<String, Integer> each : desks.entrySet()) {
+			assertTrue(each.getValue().intValue() <= 3, each.getKey() + " holds " + each.getValue() + " of the first eight");
+		}
+	}
+
+	@Test
+	@Order(24)
+	void everyRowNamesItsDeskAndWhereThatDeskSits() throws Exception {
+		Map<?, ?> body = Json.readObject(send("GET", "/wiretap?origin=scraped&size=60", null, null).body());
+		List<?> items = (List<?>) body.get("items");
+		Map<String, Integer> desks = new java.util.LinkedHashMap<String, Integer>();
+		String story = "";
+		for (Object o : items) {
+			Map<?, ?> it = (Map<?, ?>) o;
+			int lean = ((Number) it.get("lean")).intValue();
+			assertTrue(lean >= -3 && lean <= 3, "a lean outside -3..3 is not a rating: " + lean);
+			assertTrue(!String.valueOf(it.get("deskLabel")).isEmpty(), "no paper named on " + it.get("id"));
+			desks.put(String.valueOf(it.get("deskLabel")), Integer.valueOf(lean));
+			if (story.isEmpty() && ((Number) it.get("peers")).intValue() > 1) {
+				story = String.valueOf(it.get("story"));
+			}
+		}
+		assertTrue(desks.size() >= 8, "the wire should be many desks, saw " + desks.size());
+		boolean left = false;
+		boolean right = false;
+		for (Integer lean : desks.values()) {
+			left = left || lean.intValue() < 0;
+			right = right || lean.intValue() > 0;
+		}
+		assertTrue(left && right, "the desks should span both sides: " + desks);
+		assertTrue(!story.isEmpty(), "nothing on the wire is filed by two desks; run the scraper");
+	}
+
+	@Test
+	@Order(25)
+	void aStoryAnswersWithEveryDeskThatFiledItReadLeftToRight() throws Exception {
+		Map<?, ?> body = Json.readObject(send("GET", "/wiretap?origin=scraped&size=60", null, null).body());
+		String story = "";
+		for (Object o : (List<?>) body.get("items")) {
+			Map<?, ?> it = (Map<?, ?>) o;
+			if (((Number) it.get("peers")).intValue() > 1) {
+				story = String.valueOf(it.get("story"));
+				break;
+			}
+		}
+		Map<?, ?> group = Json.readObject(send("GET", "/wiretap/story/" + story, null, null).body());
+		List<?> peers = (List<?>) group.get("items");
+		assertTrue(peers.size() >= 2, "a story with peers must return them all, got " + peers.size());
+		int last = -4;
+		for (Object o : peers) {
+			int lean = ((Number) ((Map<?, ?>) o).get("lean")).intValue();
+			assertTrue(lean >= last, "the compare list should read left to right, saw " + lean + " after " + last);
+			last = lean;
+		}
+		assertEquals(404, send("GET", "/wiretap/story/no-such-story", null, null).statusCode());
+	}
+
+	@Test
+	@Order(26)
+	void eachDeskCountsItsOwnDispatches() throws Exception {
+		assertEquals(totalOf(""), totalOf("scraped") + totalOf("web"));
+		assertTrue(totalOf("web") < totalOf(""), "the written desk is not the whole wire");
+	}
+
+	static int totalOf(String origin) throws Exception {
+		String query = origin.isEmpty() ? "?size=500" : "?size=500&origin=" + origin;
+		Map<?, ?> body = Json.readObject(send("GET", "/wiretap" + query, null, null).body());
+		return ((Number) body.get("total")).intValue();
 	}
 }
