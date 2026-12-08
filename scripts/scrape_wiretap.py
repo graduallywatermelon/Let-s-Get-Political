@@ -60,9 +60,30 @@ DESKS = [
 ]
 
 STREET = ('protest', 'rally', 'march', 'dharna', 'demonstration', 'strike', 'clash', 'blockade',
-          'sit-in', 'riot', 'crowd', 'farmers', 'students', 'unions')
+          'sit-in', 'riot', 'crowd', 'farmers', 'students', 'unions', 'hartal', 'walkout')
 BALLOT = ('election', 'electoral', 'vote', 'voter', 'ballot', 'candidate', 'poll', 'referendum',
-          'mandate', 'campaign', 'party', 'parties', 'assembly seat', 'majority')
+          'mandate', 'campaign', 'party', 'parties', 'assembly seat', 'majority', 'exit poll',
+          'convention', 'nomination', 'primary', 'seat share')
+HOUSE = ('assembly', 'parliament', 'parliamentary', 'vidhan', 'lok sabha', 'rajya sabha', 'senate',
+         'lawmaker', 'lawmakers', 'mla', 'mlas', 'mp', 'mps', 'committee', 'speaker', 'resolution',
+         'resolutions', 'motion', 'no-confidence', 'ordinance', 'bipartisan')
+# 'missile strikes' is a crisis and 'general strike' is a street, and both contain 'strike'. the
+# violent reading is checked first, otherwise gaza files under protests
+CONFLICT = ('airstrike', 'air strike', 'missile strike', 'drone strike', 'bombing', 'bomb attack',
+            'shelling', 'shooting', 'massacre', 'killed', 'dead', 'died', 'deaths', 'casualties',
+            'strike on', 'strikes on', 'strikes hit', 'fire on', 'offensive in')
+COURT = ('court', 'judge', 'judiciary', 'verdict', 'hearing', 'bench', 'appeal', 'indicted',
+         'charged', 'acquitted', 'convicted', 'lawsuit', 'injunction', 'arrest', 'arrested',
+         'arraign', 'detained', 'investigation', 'probe', 'money laundering', 'corruption', 'cjbi')
+CRISIS = ('killed', 'kills', 'died', 'death', 'deaths', 'blast', 'blasts', 'bomb', 'bombs', 'attack',
+          'attacks', 'shooting', 'earthquake', 'flood', 'cyclone', 'landslide', 'crash', 'missile',
+          'missiles', 'airstrike', 'massacre', 'hostage', 'injure', 'injured', 'wounded', 'casualties',
+          'explosion', 'trapped', 'rape', 'raped', 'assault', 'molest')
+# deliberately no 'minister': "tiger recaptured, forest minister says" is a tiger story
+POLICY = ('budget', 'tariff', 'trade', 'bill', 'law', 'reform', 'tax', 'taxation', 'policy',
+          'sanctions', 'government', 'govt', 'cabinet', 'regulation', 'spending', 'subsidy',
+          'wages', 'pension', 'agreement', 'talks', 'summit', 'treaty', 'deal', 'immigration',
+          'ceasefire', 'white paper', 'green paper')
 
 # the feeds carry sport and film as well; this is a political wiretap, so those are dropped.
 # whole words only, because 'actor' lives inside 'factory' and a factory bombing is not cinema
@@ -72,11 +93,14 @@ NOISE = ('vs', 'premier league', 'football', 'footballer', 'cricket', 'batsman',
          'movie', 'movies', 'film review', 'film', 'box office', 'trailer', 'song', 'singer',
          'concert', 'album', 'bollywood', 'hollywood', 'actor', 'actors', 'actress', 'celebrity',
          'musical', 'premiere', 'red carpet', 'web series', 'horoscope', 'zodiac', 'recipe',
-         'beauty', 'fashion week', 'game', 'games', 'series win', 'points table')
+         'beauty', 'fashion week', 'game', 'games', 'series win', 'points table', 'basketball',
+         'bundesliga', 'la liga', 'uefa', 'fifa', 'test match', 'hockey', 'skating', 'athletics',
+         'world cup', 'ranji', 'wbtc', 'wimbledon', 'grand slam')
 
 # a word list alone is still too blunt: "judge deals blow to trump's golf course project" carries a
 # sport word and is a court ruling. anything on this list keeps its dispatch, noise word or not.
-CIVIC = ('president', 'pm', 'premier', 'prime minister', 'minister', 'ministers', 'ministry',
+CIVIC = ('president', 'pm', 'prime minister', 'premier minister', 'minister', 'ministers',
+         'ministry',
          'government', 'govt', 'parliament', 'parliamentary', 'assembly', 'vidhan', 'council',
          'councillor', 'court', 'courts', 'judiciary', 'judge', 'judges', 'ruling', 'rulings',
          'verdict', 'law', 'laws', 'legal', 'bill', 'bills', 'act', 'policy', 'policies',
@@ -96,16 +120,35 @@ CIVIC = ('president', 'pm', 'premier', 'prime minister', 'minister', 'ministers'
          'resigns', 'resignation', 'lawmaker', 'lawmakers')
 
 
+def whole_words(words):
+    """one regex for a word list. whole words, so 'actor' cannot match inside 'factory'; an optional
+    s/es ending, so 'protest' still catches 'protests' and 'strike' catches 'strikes'"""
+    return re.compile(r'\b(?:' + '|'.join(re.escape(w.strip()) for w in words) + r')(?:es|s)?\b')
+
+
+NOISE_WORDS = whole_words(NOISE)
+CIVIC_WORDS = whole_words(CIVIC)
+STREET_WORDS = whole_words(STREET)
+BALLOT_WORDS = whole_words(BALLOT)
+HOUSE_WORDS = whole_words(HOUSE)
+COURT_WORDS = whole_words(COURT)
+CRISIS_WORDS = whole_words(CRISIS)
+POLICY_WORDS = whole_words(POLICY)
+CONFLICT_WORDS = whole_words(CONFLICT)
+
+
 def classify(headline):
-    """the site only files dispatches under three heads: street, ballot, and the house"""
+    """which desk a dispatch belongs on. order is the argument: a protest arrest is a street story
+    before it is a court story, an election riot is a street story before it is a poll. nothing
+    matched is not 'in the house', it is just the wire"""
     h = headline.lower()
-    for w in STREET:
-        if w in h:
-            return 'street'
-    for w in BALLOT:
-        if w in h:
-            return 'vote'
-    return 'house'
+    if CONFLICT_WORDS.search(h):
+        return 'crisis'
+    for words, desk in ((STREET_WORDS, 'street'), (BALLOT_WORDS, 'vote'), (HOUSE_WORDS, 'house'),
+                        (COURT_WORDS, 'court'), (CRISIS_WORDS, 'crisis'), (POLICY_WORDS, 'policy')):
+        if words.search(h):
+            return desk
+    return 'wire'
 
 
 def clean(text):
@@ -155,6 +198,22 @@ def slug(key, url):
     return '%s-%s' % (key, hashlib.sha1(url.encode('utf-8')).hexdigest()[:12])
 
 
+def tidy_lead(headline, description, desk):
+    """a standfirst that repeats the headline is worse than no standfirst. google news hands back the
+    title with the paper's name glued on the end ("... in Iran Reuters"), and plenty of feeds carry no
+    description at all, so both cases come out of here empty and the page prints the headline alone"""
+    t = (description or '').strip()
+    for tail in (desk.get('strip'), desk['label'], desk['key']):
+        if not tail:
+            continue
+        while t.endswith(tail) or t.endswith(' ' + tail):
+            t = (t[:-len(tail)] if t.endswith(tail) else t[:-len(tail) - 1]).strip()
+    flat = lambda s: re.sub(r'[\s.!?:;\u2013\u2014-]+$', '', s).lower().strip()
+    if not t or flat(t) == flat(headline) or (len(flat(t)) < len(flat(headline)) + 14 and flat(t).startswith(flat(headline))):
+        return ''
+    return t
+
+
 def rss_items(text, desk):
     try:
         root = ET.fromstring(text.encode('utf-8', 'replace'))
@@ -196,15 +255,6 @@ def tribune_items(text, desk):
     return out
 
 
-def whole_words(words):
-    """one regex for a word list, matching whole words so 'actor' cannot match inside 'factory'"""
-    return re.compile(r'\b(?:' + '|'.join(re.escape(w.strip()) for w in words) + r')\b')
-
-
-NOISE_WORDS = whole_words(NOISE)
-CIVIC_WORDS = whole_words(CIVIC)
-
-
 def is_noise(row):
     h = row['headline'].lower()
     if not NOISE_WORDS.search(h):
@@ -223,7 +273,7 @@ def gather(desk, limit, keep_noise=False):
         raw = [r for r in raw if not is_noise(r)]
     rows = []
     for r in raw[:limit]:
-        lead = r['standfirst'] or r['headline']
+        lead = tidy_lead(r['headline'], r['standfirst'], desk)
         rows.append({
             'id': slug(desk['key'], r['url']),
             'kind': classify(r['headline'] + ' ' + lead),
@@ -233,7 +283,7 @@ def gather(desk, limit, keep_noise=False):
             'filed': r['filed'],
             'headline': r['headline'][:190],
             'standfirst': lead[:400],
-            'body': [lead[:900]],
+            'body': [lead[:900]] if lead else [],
             'figures': [],
             'srcs': [{'label': desk['label'], 'url': r['url']}],
             'sourceKey': desk['key'],
