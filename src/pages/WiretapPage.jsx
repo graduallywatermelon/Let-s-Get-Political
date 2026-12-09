@@ -37,11 +37,13 @@ function Ticker() {
   );
 }
 
-function Dispatch({ d, open, onToggle }) {
+export function Dispatch({ d, open, onToggle }) {
   return (
     <article className="wd card reveal" data-open={open ? 'true' : 'false'}>
       <div className="wd-head">
-        {d.code ? <span className="wd-code serif">{d.code}</span> : null}
+        {d.code
+          ? <span className="wd-code serif" title={d.country}>{d.code}</span>
+          : <span className="wd-code wd-code-wire" aria-hidden="true"></span>}
         <div className="wd-titles">
           <div className="wd-meta">
             <em>{deskOf(d)}</em>
@@ -55,17 +57,19 @@ function Dispatch({ d, open, onToggle }) {
               <span className="wd-sr">{open ? ' — close this dispatch' : ' — read this dispatch'}</span>
             </button>
           </h3>
-          <p className="wd-lede">{d.standfirst}</p>
+          {d.standfirst ? <p className="wd-lede">{d.standfirst}</p> : null}
         </div>
         <span className="wd-mark" aria-hidden="true"></span>
       </div>
       <div className="wd-body" id={'wd-body-' + d.id} inert={open ? undefined : ''}>
         <div className="wd-body-in">
-        <div className="wd-figs">
-          {d.figures.map(([n, l]) => (
-            <div className="wd-fig" key={l}><b className="serif">{n}</b><span>{l}</span></div>
-          ))}
-        </div>
+        {d.figures && d.figures.length ? (
+          <div className="wd-figs">
+            {d.figures.map(([n, l]) => (
+              <div className="wd-fig" key={l}><b className="serif">{n}</b><span>{l}</span></div>
+            ))}
+          </div>
+        ) : null}
         {d.body.map((p, i) => <p className="wd-p" key={i}>{p}</p>)}
         <div className="wd-src">
           <span className="wd-src-k">Where this comes from</span>
