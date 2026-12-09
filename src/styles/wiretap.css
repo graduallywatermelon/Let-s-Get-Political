@@ -146,6 +146,13 @@
   padding-top: 3px
 }
 
+/* the country column is a grid track: a dispatch from no country in particular (the wires file
+   "World") still has to occupy it, or the headline is squeezed into 54px */
+.wd-code-wire::before {
+  content: "\2022";
+  opacity: .38
+}
+
 .wd-titles {
   min-width: 0;
   display: block
@@ -192,6 +199,37 @@
   color: var(--gold)
 }
 
+.wd-kind.k-court {
+  border-color: rgba(47, 93, 124, .35);
+  color: #2F5D7C
+}
+
+.wd-kind.k-policy {
+  border-color: rgba(91, 110, 47, .35);
+  color: #5B6E2F
+}
+
+.wd-kind.k-crisis {
+  border-color: rgba(124, 47, 47, .4);
+  color: #7C2F2F
+}
+
+.wd-kind.k-wire {
+  border-style: dashed;
+  color: var(--mute)
+}
+
+.wd-wire {
+  color: var(--mute);
+  letter-spacing: .04em;
+  font-size: 12.5px
+}
+
+.wd-wire::before {
+  content: "\00b7";
+  margin: 0 8px 0 2px
+}
+
 .wd-meta time {
   font-weight: 600;
   letter-spacing: .06em;
@@ -228,8 +266,156 @@
   position: absolute;
   inset: 0;
   margin: auto;
-  background: var(--gold);
+  background: currentColor;
   transition: transform .35s cubic-bezier(.4, 0, .3, 1)
+}
+
+/* ---------- the spectrum ----------
+   every desk carries a lean from -3 to +3, stored in wiretap_desks and rated by us. blue is left,
+   red is right, grey is the wires. the colour shows on the +/- mark and on the dot in a compare
+   block, where the words "left" / "centre" / "right" are printed beside it so nothing is carried by
+   colour alone */
+.wd-mark {
+  color: var(--gold)
+}
+
+.lean-l3 {
+  color: #1746C8
+}
+
+.lean-l2 {
+  color: #3A72D0
+}
+
+.lean-l1 {
+  color: #7FA4DC
+}
+
+.lean-c {
+  color: #98A0AA
+}
+
+.lean-r1 {
+  color: #DD9A72
+}
+
+.lean-r2 {
+  color: #D05A45
+}
+
+.lean-r3 {
+  color: #AE2318
+}
+
+.lean-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+  vertical-align: middle
+}
+
+.wd-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 2px 0 0;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--mute)
+}
+
+.wd-legend-i {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px
+}
+
+.wd-also {
+  border: 1px dashed var(--line);
+  border-radius: 999px;
+  padding: 3px 8px;
+  color: var(--ink)
+}
+
+.wd-others {
+  margin: 22px 0 4px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--ink);
+  border-radius: 3px;
+  background: rgba(20, 33, 58, .025)
+}
+
+.wd-others-k {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--mute);
+  margin-bottom: 10px
+}
+
+.wd-others ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px
+}
+
+.wd-others li {
+  display: grid;
+  grid-template-columns: 12px auto auto;/* dot, paper, rating */
+  gap: 4px 8px;
+  align-items: baseline
+}
+
+.wd-others li em {
+  font-style: normal;
+  font-weight: 800;
+  font-size: 11px;
+  letter-spacing: .12em;
+  text-transform: uppercase
+}
+
+.wd-others-lean {
+  font-size: 10px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--mute)
+}
+
+.wd-others-diff {
+  grid-column: 2 / -1;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #AE2318
+}
+
+.wd-others li p {
+  grid-column: 2 / -1;
+  margin: 0;
+  font-size: 15px
+}
+
+.wd-others-sum {
+  color: var(--mute);
+  font-size: 13.5px !important
+}
+
+.wd-others-off {
+  margin: 18px 0 0;
+  font-size: 13px;
+  color: var(--mute)
 }
 
 .wd-mark::before {
@@ -375,7 +561,130 @@
   top: 88px;
   border: 1px solid var(--line);
   background: linear-gradient(180deg, rgba(20, 33, 58, .03), rgba(255, 255, 255, .5));
-  padding: 16px 16px 20px
+  padding: 16px 16px 20px;
+  /* taller than the screen and stuck at the top: without its own scroll the bottom of the box -
+     the sittings, the diary, the clock - could not be reached with the wheel over it */
+  max-height: calc(100vh - 104px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(20, 33, 58, .32) transparent
+}
+
+.wfloor::-webkit-scrollbar {
+  width: 8px
+}
+
+.wfloor::-webkit-scrollbar-thumb {
+  background: rgba(20, 33, 58, .28);
+  border-radius: 8px
+}
+
+.wfloor::-webkit-scrollbar-track {
+  background: transparent
+}
+
+.wf-now {
+  margin: 16px 0 0;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--line)
+}
+
+.wf-now ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 2px
+}
+
+.wf-now button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-left: 2px solid transparent;
+  padding: 7px 8px 7px 10px;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease
+}
+
+.wf-now button:hover {
+  background: rgba(20, 33, 58, .045);
+  border-left-color: var(--gold)
+}
+
+.wf-now-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  color: var(--mute)
+}
+
+.wf-now-top b {
+  color: var(--ink)
+}
+
+.wf-now-t {
+  margin-left: auto;
+  letter-spacing: .08em
+}
+
+.wf-now-h {
+  display: block;
+  margin-top: 3px;
+  font-size: 13.5px;
+  line-height: 1.42;
+  color: var(--ink)
+}
+
+.wmore {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  margin: 4px 0 18px;
+  padding: 15px 18px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .55);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background .2s ease, border-color .2s ease
+}
+
+.wmore:hover {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper)
+}
+
+.wmore span {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .1em;
+  color: var(--mute)
+}
+
+.wmore:hover span {
+  color: rgba(255, 255, 255, .66)
+}
+
+.wend {
+  margin: 6px 0 18px;
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--mute)
 }
 
 .wf-flag {
@@ -687,7 +996,9 @@
   }
 
   .wfloor {
-    position: static
+    position: static;
+    max-height: none;
+    overflow: visible
   }
 }
 
