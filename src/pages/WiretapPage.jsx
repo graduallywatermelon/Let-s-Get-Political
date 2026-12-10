@@ -5,9 +5,10 @@ import SearchField from '../components/common/SearchField';
 import CommentThread from '../components/common/CommentThread';
 import { relTime } from '../store/local';
 import { useApi } from '../store/useApi';
+import { get as apiGet } from '../store/api';
 import {
   FEED_FILTERS, wiretapFeed, wiretapTicker, wiretapStreams, sittings, FLOORS, DEFAULT_FLOOR,
-  KIND_LABEL, deskOf, kindLabel,
+  KIND_LABEL, deskOf, kindLabel, leanClass, leanName, leanOf, figuresDiffer,
 } from '../data/wiretapItems';
 
 function useClock(tz) {
@@ -37,9 +38,60 @@ function Ticker() {
   );
 }
 
-export function Dispatch({ d, open, onToggle }) {
+// The same event, filed by other desks, ordered left to right by how we rate them. Fetched when a
+// dispatch is opened rather than carried on every row: 40 rows asking for their peers at once would
+// be 40 requests to read one page.
+function DeskCompare({ d }) {
+  const [peers, setPeers] = useState(null);
+  const [gone, setGone] = useState(false);
+  useEffect(() => {
+    let live = true;
+    apiGet('/wiretap/story/' + encodeURIComponent(d.story))
+      .then((res) => { if (live) setPeers(((res && res.items) || []).filter((p) => p.id !== d.id)); })
+      .catch(() => { if (live) setGone(true); });
+    return () => { live = false; };
+  }, [d.story, d.id]);
+
+  if (gone) {
+    return <p className="wd-others-off">The floor is not answering, so the other desks on this event cannot be fetched.</p>;
+  }
+  if (!peers) return <p className="wd-others-off">Fetching the other desks on this event&hellip;</p>;
+  if (!peers.length) return null;
+  const mine = d.headline;
   return (
-    <article className="wd card reveal" data-open={open ? 'true' : 'false'}>
+    <div className="wd-others">
+      <span className="wd-others-k">Other desks on this event, left to right</span>
+      <ul>
+        {peers.map((p) => {
+          const diff = figuresDiffer(mine, p.headline);
+          const link = (p.srcs && p.srcs[0] && p.srcs[0].url) || null;
+          return (
+            <li key={p.id}>
+              <span className={'lean-dot ' + leanClass(p.lean)} aria-hidden="true"></span>
+              <em>{deskOf(p)}</em>
+              <span className="wd-others-lean">{leanName(p.lean)}</span>
+              {diff
+                ? <span className="wd-others-diff">figures differ &middot; ours {diff.ours.join('/')} &middot; theirs {diff.theirs.join('/')}</span>
+                : null}
+              <p>
+                {link
+                  ? <a href={link} target="_blank" rel="noopener noreferrer" data-cursor="Open">{p.headline}</a>
+                  : p.headline}
+              </p>
+              {p.standfirst ? <p className="wd-others-sum">{p.standfirst}</p> : null}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+export function Dispatch({ d, open, onToggle }) {
+  const lean = leanOf(d);
+  const others = Number(d.peers || 1) - 1;
+  return (
+    <article id={'wd-' + d.id} className="wd card reveal" data-open={open ? 'true' : 'false'}>
       <div className="wd-head">
         {d.code
           ? <span className="wd-code serif" title={d.country}>{d.code}</span>
@@ -48,6 +100,11 @@ export function Dispatch({ d, open, onToggle }) {
           <div className="wd-meta">
             <em>{deskOf(d)}</em>
             <span className={'wd-kind k-' + d.kind}>{kindLabel(d)}</span>
+            {others > 0
+              ? <span className="wd-also" title="other desks filing the same event">
+                {others} other {others === 1 ? 'desk' : 'desks'} on this
+              </span>
+              : null}
             <time dateTime={d.filed}>{relTime(d.filed)}</time>
           </div>
           <h3 className="serif">
@@ -59,7 +116,8 @@ export function Dispatch({ d, open, onToggle }) {
           </h3>
           {d.standfirst ? <p className="wd-lede">{d.standfirst}</p> : null}
         </div>
-        <span className="wd-mark" aria-hidden="true"></span>
+        <span className={'wd-mark ' + leanClass(lean)} aria-hidden="true"
+          title={deskOf(d) + ' \u00b7 rated ' + leanName(lean)}></span>
       </div>
       <div className="wd-body" id={'wd-body-' + d.id} inert={open ? undefined : ''}>
         <div className="wd-body-in">
@@ -71,6 +129,7 @@ export function Dispatch({ d, open, onToggle }) {
           </div>
         ) : null}
         {d.body.map((p, i) => <p className="wd-p" key={i}>{p}</p>)}
+        {d.story && others > 0 ? <DeskCompare d={d} /> : null}
         <div className="wd-src">
           <span className="wd-src-k">Where this comes from</span>
           {d.place ? <span className="wd-wire">filed from {d.place}</span> : null}
@@ -92,11 +151,12 @@ export function Dispatch({ d, open, onToggle }) {
   );
 }
 
-function Floor({ stream, onPick, tz }) {
+const PAGE = 20;
+
+function Floor({ stream, onPick, tz, latest = [], onOpen = () => {} }) {
   const [playing, setPlaying] = useState(true);
   const clock = useClock('Asia/Kolkata');
-  const matched = FLOORS[tz];
-  const floor = matched || DEFAULT_FLOOR;
+  const floor = FLOORS[tz] || DEFAULT_FLOOR;
   useEffect(() => setPlaying(false), [stream.id]);
   return (
     <aside className="wfloor reveal">
@@ -123,10 +183,24 @@ function Floor({ stream, onPick, tz }) {
       </div>
       <div className="wf-own">
         <div className="wf-own-h">Your own floor</div>
-        <p>{matched
-          ? <>Your clock reads <b>{tz}</b>, so this page carries <b>{floor.floor}</b> live by default.</>
-          : <>Your clock reads <b>{tz || 'unknown'}</b> and we hold no feed for it yet &mdash; so the demo runs on <b>{floor.floor}</b>, {floor.place}.</>}</p>
         <p className="wf-own-c"><a href={floor.channelUrl} target="_blank" rel="noopener noreferrer" data-cursor="Channel">{floor.channel} &mdash; standing channel</a></p>
+      </div>
+      <div className="wf-now">
+        <div className="wf-switch-h">On the wire, freshest first</div>
+        <ul>
+          {latest.map((d) => (
+            <li key={d.id}>
+              <button onClick={() => onOpen(d.id)} data-cursor="Open">
+                <span className="wf-now-top">
+                  <i className={'lean-dot ' + leanClass(leanOf(d))} aria-hidden="true"></i>
+                  <b>{deskOf(d)}</b>
+                  <span className="wf-now-t">{relTime(d.filedAt || d.filed)}</span>
+                </span>
+                <span className="wf-now-h">{d.headline}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
       </div>
       <div className="wf-switch">
         <div className="wf-switch-h">Other sittings of this session</div>
@@ -182,6 +256,28 @@ export default function WiretapPage() {
     return hay.toLowerCase().includes(needle);
   }), [kind, q, feed]);
   const filtering = kind !== 'all' || q.trim() !== '';
+
+  // 100+ dispatches is not one screen, and asking the floor for fewer rows would blind the search
+  // box to everything it did not fetch. so: read the wire once, show twenty at a time.
+  const [limit, setLimit] = useState(PAGE);
+  useEffect(() => { setLimit(PAGE); }, [kind, q]);
+  const visible = useMemo(() => shown.slice(0, limit), [shown, limit]);
+  // the six freshest, one per desk: a scraper run stamps a whole paper at the same second, so a
+  // plain sort fills the box with six headlines from whoever was fetched last
+  const latest = useMemo(() => {
+    const seen = new Set();
+    return feed.slice()
+      .sort((a, b) => String(b.filedAt || '').localeCompare(String(a.filedAt || '')))
+      .filter((d) => { const k = deskOf(d); if (seen.has(k)) return false; seen.add(k); return true; })
+      .slice(0, 6);
+  }, [feed]);
+  const reveal = (id) => {
+    const at = shown.findIndex((d) => d.id === id);
+    if (at >= limit) setLimit(at + PAGE);
+    setOpenId(id);
+    const node = document.getElementById('wd-' + id);
+    if (node) node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
   return (
     <div className="wrap wiretap">
       <PageIntro kicker="The Wiretap &middot; what the world is deciding today"
@@ -206,6 +302,15 @@ export default function WiretapPage() {
             <SearchField value={q} onChange={setQ} placeholder="Brazil, Serbia, DA, Kartarpur…" label="Search the wiretap" />
           </div>
 
+          <div className="wd-legend reveal">
+            <span className="wd-legend-k">The mark on a dispatch is how we rate the desk that filed it:</span>
+            <span className="wd-legend-i"><i className="lean-dot lean-l3" aria-hidden="true"></i>left</span>
+            <span className="wd-legend-i"><i className="lean-dot lean-l1" aria-hidden="true"></i>centre-left</span>
+            <span className="wd-legend-i"><i className="lean-dot lean-c" aria-hidden="true"></i>centre</span>
+            <span className="wd-legend-i"><i className="lean-dot lean-r1" aria-hidden="true"></i>centre-right</span>
+            <span className="wd-legend-i"><i className="lean-dot lean-r3" aria-hidden="true"></i>right</span>
+          </div>
+
           <div className="list-meta reveal">
             <span>Filed 27 &ndash; 28 October 2026</span>
             <b>{shown.length}</b>
@@ -214,16 +319,24 @@ export default function WiretapPage() {
 
           {shown.length === 0
             ? <div className="wempty reveal">Nothing filed under that. Clear the filter, or <a href="/ledger/new" data-cursor="File">send us the dispatch</a>.</div>
-            : shown.map((d) => (
+            : visible.map((d) => (
               <Dispatch key={d.id} d={d} open={openId === d.id}
                 onToggle={() => setOpenId(openId === d.id ? '' : d.id)} />
             ))}
+
+          {shown.length === 0 ? null : (visible.length < shown.length
+            ? <button className="wmore reveal" onClick={() => setLimit((n) => n + PAGE)} data-cursor="Load more">
+              Load {Math.min(PAGE, shown.length - visible.length)} more
+              <span>{visible.length} of {shown.length} shown</span>
+            </button>
+            : <p className="wend reveal">The whole wire is open &mdash; {shown.length} dispatches.</p>)
+          }
 
           <CommentThread refKey="wiretap:27-10-2026" title="The common room"
             note="One thread for the day’s filing. Bring the source, keep the temper." />
         </div>
 
-        <Floor stream={stream} onPick={setStream} tz={tz} />
+        <Floor stream={stream} onPick={setStream} tz={tz} latest={latest} onOpen={reveal} />
       </div>
     </div>
   );

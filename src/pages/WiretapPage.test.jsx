@@ -1,6 +1,30 @@
-import { describe, it, expect } from 'vitest';
-import { render } from '@testing-library/react';
-import { Dispatch } from './WiretapPage';
+import { describe, it, expect, vi } from 'vitest';
+import { render, fireEvent } from '@testing-library/react';
+import WiretapPage, { Dispatch } from './WiretapPage';
+import { FloorProvider } from '../store/FloorContext';
+import { wiretapFeed } from '../data/wiretapItems';
+
+// the page always shows the scraped filing above the eight dispatches written for it
+const TOTAL = 45 + wiretapFeed.length;
+
+// the page reads the wire through useApi. the tests below that render one <Dispatch> do not care;
+// the paging tests do, so the whole read hook is stubbed with a filing cabinet we fill by hand
+const { wire } = vi.hoisted(() => ({ wire: { items: [], streams: [], ticker: [], sittings: [] } }));
+vi.mock('../store/useApi', () => ({
+  useApi: (path) => ({
+    data: String(path).indexOf('/comments') > -1 ? { items: [] } : wire,
+    offline: false, loading: false, error: null, refresh: () => {},
+  }),
+}));
+
+const filing = (n) => Array.from({ length: n }, (_, i) => ({
+  id: 'x' + i, kind: 'wire', country: 'Nowhere', code: '', place: 'Ramapore',
+  headline: 'Dispatch number ' + i, standfirst: '', body: [], figures: [], srcs: [],
+  filed: '2026-12-13T0' + (i % 8) + ':10:00.000', filedAt: '2026-12-13T0' + (i % 8) + ':10:00.000',
+  lean: 0, source: 'reuters-' + i, deskLabel: PAPERS[i % PAPERS.length], peers: 1, origin: 'scraped',
+}));
+
+const PAPERS = ['Reuters', 'Al Jazeera', 'The Hindu', 'OpIndia', 'The Guardian', 'Fox News', 'WSJ'];
 
 const world = {
   id: 'aljazeera-9ee3bac18334', kind: 'crisis', country: 'World', code: '', place: 'Doha',
@@ -52,5 +76,76 @@ describe('a dispatch row keeps its shape', () => {
   it('files the city with the sources, not on the headline line', () => {
     const { container } = row(local, true);
     expect(container.querySelector('.wd-wire').textContent).toBe('filed from Chandigarh');
+  });
+
+  it('colours the open/close mark with the desk it belongs to', () => {
+    const left = row({ ...world, lean: -2, deskLabel: 'The Guardian' });
+    expect(left.container.querySelector('.wd-mark').className).toContain('lean-l2');
+    const right = row({ ...world, lean: 3, deskLabel: 'OpIndia' });
+    expect(right.container.querySelector('.wd-mark').className).toContain('lean-r3');
+    expect(right.container.querySelector('.wd-mark').getAttribute('title')).toBe('OpIndia \u00b7 rated Right');
+  });
+
+  it('says how many other desks are standing on the same event', () => {
+    const { container } = row({ ...world, story: 'reuters-ea5d', peers: 4 });
+    expect(container.querySelector('.wd-also').textContent).toBe('3 other desks on this');
+    expect(row(world).container.querySelector('.wd-also')).toBeNull();
+    expect(row({ ...world, peers: 2 }).container.querySelector('.wd-also').textContent)
+      .toBe('1 other desk on this');
+  });
+});
+
+describe('the wiretap opens a page at a time', () => {
+  it('shows twenty dispatches and offers the rest', () => {
+    wire.items = filing(45);
+    const { container } = render(<FloorProvider><WiretapPage /></FloorProvider>);
+    expect(container.querySelectorAll('.wd').length).toBe(20);
+    expect(container.querySelector('.list-meta b').textContent).toBe(String(TOTAL));
+    expect(container.querySelector('.wmore').textContent).toContain('Load 20 more');
+    expect(container.querySelector('.wmore span').textContent).toBe('20 of ' + TOTAL + ' shown');
+    expect(container.querySelector('.wend')).toBeNull();
+  });
+
+  it('loads the next twenty, then the last five, then says the wire is whole', () => {
+    wire.items = filing(45);
+    const { container } = render(<FloorProvider><WiretapPage /></FloorProvider>);
+    const more = container.querySelector('.wmore');
+    fireEvent.click(more);
+    expect(container.querySelectorAll('.wd').length).toBe(40);
+    expect(container.querySelector('.wmore span').textContent).toBe('40 of ' + TOTAL + ' shown');
+    fireEvent.click(container.querySelector('.wmore'));
+    expect(container.querySelectorAll('.wd').length).toBe(TOTAL);
+    expect(container.querySelector('.wmore')).toBeNull();
+    expect(container.querySelector('.wend').textContent).toContain(TOTAL + ' dispatches');
+  });
+
+  it('starts the page over when the filter or the search changes', () => {
+    wire.items = filing(45);
+    const { container } = render(<FloorProvider><WiretapPage /></FloorProvider>);
+    fireEvent.click(container.querySelector('.wmore'));
+    expect(container.querySelectorAll('.wd').length).toBe(40);
+    fireEvent.change(container.querySelector('.searchbox'), { target: { value: 'Dispatch number 7' } });
+    expect(container.querySelectorAll('.wd').length).toBeLessThanOrEqual(20);
+    fireEvent.change(container.querySelector('.searchbox'), { target: { value: '' } });
+    expect(container.querySelectorAll('.wd').length).toBe(20);
+  });
+
+  it('puts the freshest six dispatches in the rail, with the paper that filed them', () => {
+    wire.items = filing(45);
+    const { container } = render(<FloorProvider><WiretapPage /></FloorProvider>);
+    const now = [...container.querySelectorAll('.wf-now li button')];
+    expect(now.length).toBe(6);
+    expect(now[0].textContent).toContain('Dispatch number');
+    expect(now[0].querySelector('.lean-dot').className).toContain('lean-c');
+    // a plain sort would fill the box with six from whichever desk was fetched last
+    const papers = now.map((b) => b.querySelector('b').textContent);
+    expect(new Set(papers).size).toBe(6);
+  });
+
+  it('does not tell anybody what their clock says', () => {
+    wire.items = filing(3);
+    const { container } = render(<FloorProvider><WiretapPage /></FloorProvider>);
+    expect(container.textContent).not.toContain('Your clock reads');
+    expect(container.querySelector('.wf-own-c a').textContent).toContain('standing channel');
   });
 });

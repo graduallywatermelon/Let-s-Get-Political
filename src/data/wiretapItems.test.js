@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   FEED_FILTERS, KIND_LABEL, DESK_LABEL, deskOf, kindLabel, wiretapFeed,
+  leanClass, leanName, leanOf, figuresDiffer,
 } from './wiretapItems';
 
 describe('the wiretap files dispatches under real headings', () => {
@@ -39,7 +40,44 @@ describe('the wiretap files dispatches under real headings', () => {
     });
   });
 
-  it('knows the four desks the scraper fills', () => {
+  it('knows the four desks it names locally, and prefers the label the floor sends', () => {
     expect(Object.keys(DESK_LABEL).sort()).toEqual(['aljazeera', 'nytimes', 'reuters', 'tribune']);
+    expect(deskOf({ deskLabel: 'The Tribune, Chandigarh', source: 'tribune-a1' })).toBe('The Tribune, Chandigarh');
+    expect(deskOf({ source: 'guardian-9f2', deskLabel: '' })).toBe('LSGP Wire');
+  });
+});
+
+describe('a desk is rated, and says so in words as well as colour', () => {
+  it('maps a lean to a class and a name', () => {
+    expect(leanClass(-3)).toBe('lean-l3');
+    expect(leanClass(-1)).toBe('lean-l1');
+    expect(leanClass(0)).toBe('lean-c');
+    expect(leanClass(2)).toBe('lean-r2');
+    expect(leanName(-3)).toBe('Left');
+    expect(leanName(-1)).toBe('Centre-left');
+    expect(leanName(0)).toBe('Centre');
+    expect(leanName(1)).toBe('Centre-right');
+    expect(leanName(3)).toBe('Right');
+  });
+
+  it('clamps a rating that wandered off the scale and treats a missing one as centre', () => {
+    expect(leanClass(-9)).toBe('lean-l3');
+    expect(leanClass(11)).toBe('lean-r3');
+    expect(leanOf({})).toBe(0);
+    expect(leanOf(undefined)).toBe(0);
+    expect(leanOf({ lean: -2 })).toBe(-2);
+  });
+
+  it('says when two desks disagree about a number', () => {
+    expect(figuresDiffer('IndiGo chaos: 281 flights cancelled', 'Over 160 IndiGo flights cancelled'))
+      .toEqual({ ours: ['281'], theirs: ['160'] });
+    expect(figuresDiffer('Earthquake kills at least 39', 'Earthquake kills 39, trapping dozens')).toBeNull();
+    expect(figuresDiffer('no numbers here', '160 flights')).toBeNull();
+  });
+
+  it('does not mistake a clock time or a year for a disputed figure', () => {
+    // the first version of this flagged "ours 39, theirs 5/13" because the summary said 5:13am
+    expect(figuresDiffer('Quake kills 39 in Gansu', 'Quake kills 39 at 5:13am local time, 2026 report')).toBeNull();
+    expect(figuresDiffer('Senate vote 51-49', 'Senate vote 51-49 in 2024')).toBeNull();
   });
 });

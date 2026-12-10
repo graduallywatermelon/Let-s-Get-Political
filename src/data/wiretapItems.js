@@ -36,8 +36,46 @@ export const DESK_LABEL = {
 };
 
 export function deskOf(d) {
+  if (d && d.deskLabel) return d.deskLabel;
   const key = String((d && d.source) || '').split('-')[0];
   return DESK_LABEL[key] || 'LSGP Wire';
+}
+
+// Where a desk sits is a rating stored in wiretap_desks (lean, -3 to +3) and shown as a colour, so
+// it can be argued about at a viva instead of being buried in a class name. Blue is left, red is
+// right, grey is centre: the same ramp Ground News uses, applied to our own judgement of 18 desks.
+export function leanOf(d, fallback = 0) {
+  const n = Number(d && d.lean);
+  return Number.isFinite(n) ? Math.max(-3, Math.min(3, n)) : fallback;
+}
+
+export function leanClass(lean) {
+  const n = Math.max(-3, Math.min(3, Number(lean) || 0));
+  if (n === 0) return 'lean-c';
+  return n < 0 ? 'lean-l' + -n : 'lean-r' + n;
+}
+
+export function leanName(lean) {
+  const n = Math.max(-3, Math.min(3, Number(lean) || 0));
+  if (n === 0) return 'Centre';
+  if (n === -1) return 'Centre-left';
+  if (n === 1) return 'Centre-right';
+  return n < 0 ? 'Left' : 'Right';
+}
+
+// Two headlines of one event that report different figures — the whole reason to put the desks side
+// by side. Headlines only, because a summary is full of numbers that are not in dispute (a clock
+// time, a year, a district number), and clocks are how this check first lied: "ours 39, theirs 5/13"
+// was 5:13am.
+export function figuresDiffer(mine, theirs) {
+  const nums = (t) => String(t || '')
+    .replace(/\d{1,2}:\d{2}\s*(am|pm)?/gi, ' ')
+    .replace(/\b(19|20)\d{2}\b/g, ' ')
+    .match(/\d[\d,]*/g) || [];
+  const a = [...new Set(nums(mine).map((n) => n.replace(/,+$/, '')))];
+  const b = [...new Set(nums(theirs).map((n) => n.replace(/,+$/, '')))];
+  if (!a.length || !b.length || b.some((n) => a.includes(n))) return null;
+  return { ours: a.slice(0, 2), theirs: b.slice(0, 2) };
 }
 
 export function kindLabel(d) {
