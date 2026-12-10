@@ -1,15 +1,25 @@
 #!/usr/bin/env python3
-"""Brings real dispatches into the wiretap from four desks.
+"""Brings real dispatches into the wiretap from eighteen desks spread across the political spectrum.
 
     python scripts/scrape_wiretap.py                 fetch, show them, write server/seed/wiretap-live.json
     python scripts/scrape_wiretap.py --load          the same, then upsert them into mysql (lgp_web)
     python scripts/scrape_wiretap.py --only tribune --limit 5
     python scripts/scrape_wiretap.py --load --print-sql
+    python scripts/scrape_wiretap.py --bodies 6      how many articles per desk to open for text
+    python scripts/scrape_wiretap.py --no-bodies     feed text only, no article fetches
     python scripts/scrape_wiretap.py --wipe          drop the scraped rows again
 
-Three of the four come from rss. Reuters closed their own feeds, so that desk comes through
-Google News and keeps the google link, with the label saying so. The Tribune blocks rss crawlers
-(403) so that desk reads its chandigarh listing page instead.
+Most desks come from rss. Reuters closed their own feeds, so that desk comes through Google News
+and keeps the google link, with the label saying so. The Tribune blocks rss crawlers (403) so that
+desk reads its chandigarh listing page instead. Times of India, India Today and the Journal give
+headlines only (the pages are rendered by javascript or held behind a paywall), which is still worth
+having: a headline places a paper on the spectrum and groups into a story even with no body.
+
+Each desk carries a lean from -3 to +3. That rating is ours, written into wiretap_desks so the
+colour on the page is a claim on the record and not a feeling in a stylesheet.
+
+Dispatches are also filed under a story_key: the headline of one event matched across desks, so the
+page can show "the quake that killed 39" next to "the quake that killed 14".
 
 Only the standard library is used. If this machine's python has no certificate store the fetch
 falls back to curl, which does.
@@ -37,25 +47,116 @@ ENV_FILE = os.path.join(ROOT, 'server', '.env')
 AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36'
 
 DESKS = [
+    # left
     {
-        'key': 'aljazeera', 'label': 'Al Jazeera', 'how': 'rss',
+        'key': 'jacobin', 'label': 'Jacobin', 'how': 'rss', 'lean': -3,
+        'url': 'https://jacobin.com/feed',
+        'place': 'New York', 'country': 'World', 'code': 'US',
+        'note': 'US democratic socialist magazine',
+    },
+    {
+        'key': 'commondreams', 'label': 'Common Dreams', 'how': 'rss', 'lean': -2,
+        'url': 'https://www.commondreams.org/rss.xml',
+        'place': 'Washington', 'country': 'World', 'code': 'US',
+        'note': 'US left, progressive advocacy reporting',
+    },
+    {
+        'key': 'guardian', 'label': 'The Guardian', 'how': 'rss', 'lean': -2,
+        'url': 'https://www.theguardian.com/international/rss',
+        'place': 'London', 'country': 'World', 'code': 'GB',
+        'note': 'UK centre-left to left',
+    },
+    {
+        'key': 'scroll', 'label': 'Scroll.in', 'how': 'rss', 'lean': -2,
+        'url': 'https://feeds.feedburner.com/ScrollinArticles.rss',
+        'place': 'Mumbai', 'country': 'India', 'code': 'IN',
+        'note': 'Indian left, long-form accountability',
+    },
+    {
+        'key': 'aljazeera', 'label': 'Al Jazeera', 'how': 'rss', 'lean': -1,
         'url': 'https://www.aljazeera.com/xml/rss/all.xml',
         'place': 'Doha', 'country': 'World', 'code': '',
+        'note': 'Qatar-funded, global south framing',
     },
     {
-        'key': 'nytimes', 'label': 'The New York Times', 'how': 'rss',
+        'key': 'nytimes', 'label': 'The New York Times', 'how': 'rss', 'lean': -1,
         'url': 'https://rss.nytimes.com/services/xml/rss/nyt/World.xml',
         'place': 'New York', 'country': 'World', 'code': 'US',
+        'note': 'US centre-left',
     },
     {
-        'key': 'reuters', 'label': 'Reuters via Google News', 'how': 'rss',
+        'key': 'indianexpress', 'label': 'The Indian Express', 'how': 'rss', 'lean': -1,
+        'url': 'https://indianexpress.com/feed/',
+        'place': 'New Delhi', 'country': 'India', 'code': 'IN',
+        'note': 'Indian centre, watchdog investigations',
+    },
+    # centre
+    {
+        'key': 'reuters', 'label': 'Reuters via Google News', 'how': 'rss', 'lean': 0,
         'url': 'https://news.google.com/rss/search?q=site:reuters.com&hl=en-US&gl=US&ceid=US:en',
         'place': 'London', 'country': 'World', 'code': '', 'strip': ' - Reuters',
+        'note': 'wire service, fact-led copy',
     },
     {
-        'key': 'tribune', 'label': 'The Tribune, Chandigarh', 'how': 'html',
+        'key': 'bbc', 'label': 'BBC News', 'how': 'rss', 'lean': 0,
+        'url': 'https://feeds.bbci.co.uk/news/world/rss.xml',
+        'place': 'London', 'country': 'World', 'code': 'GB',
+        'note': 'UK public broadcaster',
+    },
+    {
+        'key': 'thehindu', 'label': 'The Hindu', 'how': 'rss', 'lean': 0,
+        'url': 'https://www.thehindu.com/news/national/feeder/default.rss',
+        'place': 'Chennai', 'country': 'India', 'code': 'IN',
+        'note': 'Indian centre, broadsheet',
+    },
+    {
+        'key': 'tribune', 'label': 'The Tribune, Chandigarh', 'how': 'html', 'lean': 0,
         'url': 'https://www.tribuneindia.com/news/chandigarh/',
         'place': 'Chandigarh', 'country': 'India \u00b7 Punjab', 'code': 'IN',
+        'note': 'regional daily, Punjab and Chandigarh',
+    },
+    # right
+    {
+        'key': 'timesofindia', 'label': 'Times of India', 'how': 'rss', 'lean': 1,
+        'url': 'https://timesofindia.indiatimes.com/rssfeedstopstories.cms',
+        'place': 'New Delhi', 'country': 'India', 'code': 'IN',
+        'note': 'Indian centre-right, the biggest English daily',
+    },
+    {
+        'key': 'indiatoday', 'label': 'India Today', 'how': 'rss', 'lean': 1,
+        'url': 'https://www.indiatoday.in/rss/1206578',
+        'place': 'New Delhi', 'country': 'India', 'code': 'IN',
+        'note': 'Indian centre-right television network',
+    },
+    {
+        'key': 'wsj', 'label': 'The Wall Street Journal', 'how': 'rss', 'lean': 2,
+        'url': 'https://feeds.a.dj.com/rss/RSSWorldNews.xml',
+        'place': 'New York', 'country': 'World', 'code': 'US',
+        'note': 'US business right on policy',
+    },
+    {
+        'key': 'nytpost', 'label': 'New York Post', 'how': 'rss', 'lean': 2,
+        'url': 'https://nypost.com/feed/',
+        'place': 'New York', 'country': 'World', 'code': 'US',
+        'note': 'US right tabloid',
+    },
+    {
+        'key': 'fox', 'label': 'Fox News', 'how': 'rss', 'lean': 2,
+        'url': 'https://moxie.foxnews.com/google-publisher/latest.xml',
+        'place': 'New York', 'country': 'World', 'code': 'US',
+        'note': 'US right',
+    },
+    {
+        'key': 'natrev', 'label': 'National Review', 'how': 'rss', 'lean': 3,
+        'url': 'https://www.nationalreview.com/feed/',
+        'place': 'New York', 'country': 'World', 'code': 'US',
+        'note': 'US right opinion',
+    },
+    {
+        'key': 'opindia', 'label': 'OpIndia', 'how': 'rss', 'lean': 3,
+        'url': 'https://www.opindia.com/feed/',
+        'place': 'New Delhi', 'country': 'India', 'code': 'IN',
+        'note': 'Indian Hindu-nationalist leaning outlet',
     },
 ]
 
@@ -95,7 +196,12 @@ NOISE = ('vs', 'premier league', 'football', 'footballer', 'cricket', 'batsman',
          'musical', 'premiere', 'red carpet', 'web series', 'horoscope', 'zodiac', 'recipe',
          'beauty', 'fashion week', 'game', 'games', 'series win', 'points table', 'basketball',
          'bundesliga', 'la liga', 'uefa', 'fifa', 'test match', 'hockey', 'skating', 'athletics',
-         'world cup', 'ranji', 'wbtc', 'wimbledon', 'grand slam')
+         'world cup', 'ranji', 'wbtc', 'wimbledon', 'grand slam',
+         # added after a live run, when one entertainment item got through on none of the words above:
+         # "NBC makes up for Goo Goo Dolls Thanksgiving backlash with cheeky SNF segment"
+         'nfl', 'snf', 'nhl', 'mlb', 'pga', 'lpga', 'super bowl', 'touchdown', 'quarterback',
+         'thanksgiving', 'gala', 'award show', 'late night', 'talk show', 'comedy', 'cartoon',
+         'netflix', 'ott', 'disney', 'remake', 'spin-off', 'cameo')
 
 # a word list alone is still too blunt: "judge deals blow to trump's golf course project" carries a
 # sport word and is a court ruling. anything on this list keeps its dispatch, noise word or not.
@@ -214,6 +320,152 @@ def tidy_lead(headline, description, desk):
     return t
 
 
+STOP = ('the', 'and', 'for', 'with', 'from', 'that', 'this', 'than', 'after', 'over', 'into',
+        'its', 'has', 'have', 'was', 'were', 'are', 'will', 'says', 'said', 'about', 'their',
+        'they', 'what', 'when', 'where', 'while', 'amid', 'not', 'but', 'his', 'her', 'who',
+        'how', 'why', 'new', 'year', 'years', 'says', 'week', 'day', 'tells', 'over')
+
+
+COMMON = ('police', 'government', 'minister', 'ministers', 'court', 'courts', 'president', 'pm',
+          'people', 'country', 'state', 'states', 'national', 'india', 'world', 'york', 'delhi',
+          'says', 'say', 'tells', 'death', 'deaths', 'killed', 'attack', 'protest', 'party',
+          'parties', 'election', 'news', 'story', 'video', 'photos', 'live', 'update', 'updates',
+          'first', 'more', 'calls', 'call', 'warns', 'after', 'news', 'week', 'day', 'year')
+
+
+def words(text):
+    """the words that identify the event itself. no stopwords, no words every political desk uses
+    (police, government, minister - two unrelated crackdowns would match on those), and no bare
+    numbers: two desks reporting a toll differently is the entire point of grouping them"""
+    flat = re.sub(r'\b\d[\d,.]*\b', ' ', (text or '').lower())
+    return {w for w in re.findall(r"[a-z][a-z'-]{3,}", flat) if w not in STOP and w not in COMMON}
+
+
+def same_story(mine, theirs):
+    """containment, not jaccard: a scroll headline and a times headline for one event are different
+    lengths on purpose ("over 160 indigo flights cancelled as microsoft outage disrupts air travel"
+    and "indigo chaos deepens: 281 flights cancelled, delhi worst-hit" are the same collapse)"""
+    if not mine or not theirs:
+        return False
+    shared = mine & theirs
+    if len(shared) < 3:
+        return False
+    return len(shared) / float(min(len(mine), len(theirs))) >= 0.40
+
+
+CREDIT = re.compile(r'(?i)(click for|read more|read also|sign up|subscribe|cookie|all rights|'
+                    r'advertise|download (our|the) app|follow us|your email|privacy policy)')
+
+
+def paragraphs(page):
+    """the article's own paragraphs. crude and effective: a paragraph nobody wrote is shorter than
+    sixty characters or asks you to subscribe"""
+    body = re.sub(r'(?is)<(script|style|noscript|figure|figcaption|aside|form|footer|header|nav)[^>]*>.*?</\1>',
+                  ' ', page or '')
+    out, seen = [], set()
+    for raw in re.findall(r'(?is)<p[^>]*>(.*?)</p>', body):
+        t = clean(raw)
+        if not 60 < len(t) < 700 or CREDIT.search(t) or t in seen:
+            continue
+        seen.add(t)
+        out.append(t)
+    return out
+
+
+def full_paras(url):
+    """opens the article for the summary the feed did not carry. a desk whose page is rendered by
+    javascript or held behind a paywall answers with nothing, which is why three of them run on
+    headlines alone"""
+    try:
+        return paragraphs(fetch(url))[:4]
+    except Exception:
+        return []
+
+
+def desk_sql():
+    """keeps wiretap_desks honest: the python list is the source of truth for feeds and lean, the
+    table is what the api joins to colour a row"""
+    out = ['set names utf8mb4;']
+    for d in DESKS:
+        out.append('insert into wiretap_desks(desk_key,label,lean,feed_url,note) values(%s,%s,%s,%s,%s)'
+                   ' on duplicate key update label=values(label), lean=values(lean),'
+                   ' feed_url=values(feed_url), note=values(note);'
+                   % (quote(d['key']), quote(d['label']), quote(str(d.get('lean', 0))),
+                      quote(d['url']), quote(d.get('note', ''))))
+    return '\n'.join(out) + '\n'
+
+
+def group_stories(rows, days=5):
+    """files dispatches under one story per event. every headline of the week is compared with every
+    other and the matches are merged transitively, because three desks will describe one collapsed
+    airline network three different ways and matching each row against the first thing it resembles
+    splits one event into three stories. the key is the lowest slug in the group, so the same set of
+    dispatches always lands on the same key. a dispatch nobody else filed is its own story"""
+    entries = []
+    found = ask_mysql("select slug, headline from wiretap_items where origin='scraped'"
+                      " and filed_dt > date_sub(now(), interval %d day)" % days, True)
+    for line in found:
+        parts = line.split('\t', 1)
+        if len(parts) == 2:
+            entries.append([parts[0], words(parts[1])])
+    for r in rows:
+        entries.append([r['id'], words(r['headline'])])
+    keys = story_keys(entries)
+    for r in rows:
+        r['story'] = keys.get(r['id'], r['id'])
+    return rows
+
+
+def story_keys(entries):
+    """union-find over [slug, words] pairs: two headlines about one event share a key, and because
+    the merge is transitive a group of three desks that only overlap two at a time still ends up as
+    one story. the key is the lowest slug, so the same dispatches always land on the same key"""
+    parent = {}
+
+    def find(key):
+        parent.setdefault(key, key)
+        while parent[key] != key:
+            parent[key] = parent[parent[key]]
+            key = parent[key]
+        return key
+
+    for i in range(len(entries)):
+        find(entries[i][0])
+        for j in range(i):
+            if same_story(entries[i][1], entries[j][1]):
+                a, b = find(entries[i][0]), find(entries[j][0])
+                if a != b:
+                    parent[max(a, b)] = min(a, b)
+    return {slug: find(slug) for slug, _ in entries}
+
+
+def regroup(quiet):
+    """re-files every stored dispatch under the current matching rule, so the rule can be tuned
+    without fetching the world again"""
+    found = ask_mysql("select slug, headline, ifnull(story_key,'') from wiretap_items"
+                      " where origin='scraped'", True)
+    entries, current = [], {}
+    for line in found:
+        parts = line.split('\t', 2)
+        if len(parts) != 3:
+            continue
+        entries.append([parts[0], words(parts[1])])
+        current[parts[0]] = parts[2]
+    keys = story_keys(entries)
+    sql = ['set names utf8mb4;']
+    moved = 0
+    for slug_name, now in keys.items():
+        if current.get(slug_name) != now:
+            moved += 1
+            sql.append('update wiretap_items set story_key=%s where slug=%s;'
+                       % (quote(now), quote(slug_name)))
+    if not moved:
+        print('   every dispatch is already filed under the current rule')
+        return True
+    print('   %d dispatches re-filed' % moved)
+    return load_into_mysql('\n'.join(sql) + '\n', quiet)
+
+
 def rss_items(text, desk):
     try:
         root = ET.fromstring(text.encode('utf-8', 'replace'))
@@ -232,6 +484,7 @@ def rss_items(text, desk):
         out.append({
             'headline': title,
             'standfirst': clean(it.findtext('description'))[:400],
+            'content': clean(it.findtext('{http://purl.org/rss/1.0/modules/content/}encoded')),
             'url': link,
             'filed': when(it.findtext('pubDate')),
         })
@@ -251,7 +504,7 @@ def tribune_items(text, desk):
         seen.add(url)
         para = re.search(r'<p[^>]*>(.*?)</p>', rest, re.S)
         out.append({'headline': title, 'standfirst': clean(para.group(1)) if para else '',
-                    'url': url, 'filed': when(None)})
+                    'content': '', 'url': url, 'filed': when(None)})
     return out
 
 
@@ -262,7 +515,7 @@ def is_noise(row):
     return not CIVIC_WORDS.search(h)
 
 
-def gather(desk, limit, keep_noise=False):
+def gather(desk, limit, keep_noise=False, bodies=3):
     try:
         body = fetch(desk['url'])
     except Exception as e:
@@ -272,18 +525,26 @@ def gather(desk, limit, keep_noise=False):
     if not keep_noise:
         raw = [r for r in raw if not is_noise(r)]
     rows = []
-    for r in raw[:limit]:
+    for index, r in enumerate(raw[:limit]):
         lead = tidy_lead(r['headline'], r['standfirst'], desk)
+        text = paragraphs(r.get('content')) if len(r.get('content') or '') > 220 else []
+        if not text and lead and index < bodies:
+            text = full_paras(r['url'])
+        if lead and text:
+            text = [p for p in text if not p.startswith(lead[:40])]
+        if not lead and text:
+            lead = text[0]
+            text = text[1:]
         rows.append({
             'id': slug(desk['key'], r['url']),
-            'kind': classify(r['headline'] + ' ' + lead),
+            'kind': classify(r['headline'] + ' ' + lead + ' ' + ' '.join(text[:1])),
             'country': desk['country'],
             'code': desk['code'],
             'place': desk['place'],
             'filed': r['filed'],
             'headline': r['headline'][:190],
             'standfirst': lead[:400],
-            'body': [lead[:900]] if lead else [],
+            'body': [p[:700] for p in text[:4]] or ([lead[:900]] if lead else []),
             'figures': [],
             'srcs': [{'label': desk['label'], 'url': r['url']}],
             'sourceKey': desk['key'],
@@ -304,18 +565,23 @@ def sql_for(rows):
     out = ['set names utf8mb4;']
     for r in rows:
         columns = ('insert into wiretap_items(slug,kind,country,code,place,filed_label,headline,standfirst,body,'
-                   + 'figures,sources,origin,source_key,filed_dt)'
-                   + ' values(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)')
+                   + 'figures,sources,origin,source_key,story_key,filed_dt)'
+                   + ' values(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)')
         keep = (' on duplicate key update headline=values(headline), standfirst=values(standfirst),'
                 + ' body=values(body), filed_label=values(filed_label), filed_dt=values(filed_dt),'
-                + ' kind=values(kind), fetched_dt=current_timestamp(3);')
+                + ' kind=values(kind), story_key=values(story_key), fetched_dt=current_timestamp(3);')
         args = (quote(r['id']), quote(r['kind']), quote(r['country']), quote(r['code']), quote(r['place']),
                 quote(r['filed']), quote(r['headline']), quote(r['standfirst']),
                 quote(json.dumps(r['body'], ensure_ascii=False)), quote('[]'),
                 quote(json.dumps(r['srcs'], ensure_ascii=False)), quote('scraped'), quote(r['sourceKey']),
-                quote(r['filed']))
+                quote(r.get('story') or r['id']), quote(r['filed']))
         out.append((columns + keep) % args)
     return '\n'.join(out) + '\n'
+
+
+def lean_tag(lean):
+    """how a desk's lean reads on the console: L2 is two steps left, C is centre"""
+    return 'C' if not lean else ('L%d' % -lean if lean < 0 else 'R%d' % lean)
 
 
 def env_value(name, fallback):
@@ -404,7 +670,14 @@ def main():
     ap = argparse.ArgumentParser(description='fill the wiretap from al jazeera, nytimes, reuters and the tribune')
     ap.add_argument('--load', action='store_true', help='upsert into mysql as well')
     ap.add_argument('--only', help='comma list of desks: aljazeera,nytimes,reuters,tribune')
-    ap.add_argument('--limit', type=int, default=8, help='dispatches per desk (default 8)')
+    ap.add_argument('--limit', type=int, default=6, help='dispatches per desk (default 6)')
+    ap.add_argument('--bodies', type=int, default=3,
+                    help='how many articles per desk to open for a longer summary (default 3)')
+    ap.add_argument('--no-bodies', action='store_true', help='feed text only, never open an article')
+    ap.add_argument('--no-group', action='store_true',
+                    help='do not file dispatches under a shared story_key')
+    ap.add_argument('--regroup', action='store_true',
+                    help='re-file the dispatches already stored under the current matching rule, and stop')
     ap.add_argument('--out', default=OUT_JSON, help='where to write the json')
     ap.add_argument('--print-sql', action='store_true', help='also print the sql that would run')
     ap.add_argument('--wipe', action='store_true', help='delete rows with origin=scraped and stop')
@@ -422,6 +695,11 @@ def main():
         print('scraped dispatches removed' if ok else 'wipe failed')
         return 0 if ok else 1
 
+    if getattr(a, 'regroup', False):
+        ok = regroup(a.quiet)
+        print('stories regrouped' if ok else 'regroup failed')
+        return 0 if ok else 1
+
     if a.purge_noise:
         ok = purge_noise(a.quiet)
         print('scraped dispatches purged' if ok else 'purge failed')
@@ -432,16 +710,27 @@ def main():
         print('no desk by that name. known: ' + ', '.join(d['key'] for d in DESKS))
         return 1
 
+    bodies = 0 if a.no_bodies else a.bodies
     rows = []
     per_desk = {}
     for desk in wanted:
-        got = gather(desk, a.limit, a.keep_noise)
+        got = gather(desk, a.limit, a.keep_noise, bodies)
         per_desk[desk['key']] = got
         rows += got
         if not a.quiet:
-            print('%-26s %2d  %s' % (desk['label'], len(got), desk['url'][:56]))
-            for r in got[:3]:
-                print('     [%s] %s' % (r['kind'], r['headline'][:76]))
+            print('%-26s %+d %2d  %s' % (desk['label'], desk.get('lean', 0), len(got), desk['url'][:52]))
+            for r in got[:2]:
+                print('     [%-7s %s] %s' % (r['kind'], lean_tag(desk.get('lean', 0)), r['headline'][:66]))
+
+    if rows and not a.no_group:
+        group_stories(rows)
+        grouped = {}
+        for r in rows:
+            grouped.setdefault(r['story'], []).append(r)
+        pairs = [v for v in grouped.values() if len(v) > 1]
+        if not a.quiet:
+            print('\n%d of these %d dispatches share a story with another desk' % (
+                sum(len(v) for v in pairs), len(rows)))
 
     payload = {'madeOn': datetime.now().astimezone().isoformat(timespec='seconds'), 'feed': rows}
     with open(a.out, 'w', encoding='utf-8') as f:
@@ -451,7 +740,7 @@ def main():
         print('\n%d dispatches -> %s' % (len(rows), a.out))
 
     if a.print_sql:
-        print('\n' + sql_for(rows))
+        print('\n' + desk_sql() + sql_for(rows))
     if a.prune:
         sql = prune_sql(per_desk)
         if a.print_sql:
@@ -467,7 +756,7 @@ def main():
         if not rows:
             print('nothing to load')
             return 1
-        return 0 if load_into_mysql(sql_for(rows), a.quiet) else 1
+        return 0 if load_into_mysql(desk_sql() + sql_for(rows), a.quiet) else 1
     return 0 if rows else 1
 
 
