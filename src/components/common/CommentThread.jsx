@@ -8,7 +8,6 @@ import { relTime } from '../../store/local';
 import { useReports } from '../../store/useReports';
 import ReportDialog from './ReportDialog';
 
-/** the server owns bills by number and ledger pairs by L-xx; wiretap dates and old drafts stay local */
 function serverRef(refKey) {
   const m = /^(bill|ledger):(\d+|L-\d+)$/i.exec(String(refKey || ''));
   return m ? { kind: m[1], id: m[2] } : null;
@@ -38,7 +37,7 @@ function CommentRow({ c }) {
 }
 
 export default function CommentThread({ refKey, title = 'Debate', note }) {
-  const { ensureSeat } = useFloor();
+  const { requireSeat } = useFloor();
   const { items, add } = useCollection('comments');
   const ref = serverRef(refKey);
   const { data, served, refresh } = useApi(ref ? `/comments?ref=${ref.kind}:${ref.id}` : null, { every: 15000 });
@@ -57,10 +56,13 @@ export default function CommentThread({ refKey, title = 'Debate', note }) {
       setText('');
       return;
     }
+    if (!requireSeat('Sign in to argue in the debate.')) {
+      setErr('Sign in to argue in the debate.');
+      return;
+    }
     setBusy(true);
     setErr(null);
     try {
-      await ensureSeat();
       await post('/comments', { ref: refKey, text: t, standing: alias.trim() });
       setText('');
       await refresh();

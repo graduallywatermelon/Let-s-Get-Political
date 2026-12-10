@@ -44,8 +44,7 @@ export default function BillsPage() {
   const { items: votes } = useCollection('votes');
   const [org, setOrg] = useState('all');
   const [q, setQ] = useState('');
-  // the server list carries comment counts and "you voted" on each row; the local merge is the
-  // offline path, not a second source of truth
+
   const { data, served } = useApi('/bills', { every: 20000 });
   const bills = Array.isArray(data) ? data : allBills(userBills);
   const counts = useMemo(() => ORGS.reduce((acc, [k]) => {

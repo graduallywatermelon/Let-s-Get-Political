@@ -13,10 +13,6 @@ import org.junit.jupiter.api.Test;
 
 import lgp.io.Env;
 
-/**
- * The database half, against a real mysql. Everything created here is named junit-... and deleted
- * again, and if mysql is not answering the set is skipped rather than failed.
- */
 class DbVoteTest {
 
 	private static boolean open;

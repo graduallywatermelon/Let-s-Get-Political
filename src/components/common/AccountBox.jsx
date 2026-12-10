@@ -1,10 +1,5 @@
 import { useFloor } from '../../store/FloorContext';
 
-/**
- * The account control in the chrome: one button when nobody is signed in, the name you signed in as
- * and a sign-out once you are. The form itself is `AccountDialog`, rendered once by App and opened
- * through the context, so a vote button that needs an account can raise it from anywhere.
- */
 export default function AccountBox({ className = '' }) {
   const { seated, who, askSignIn, signOut } = useFloor();
 

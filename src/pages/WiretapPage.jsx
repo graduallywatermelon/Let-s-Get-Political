@@ -38,9 +38,6 @@ function Ticker() {
   );
 }
 
-// The same event, filed by other desks, ordered left to right by how we rate them. Fetched when a
-// dispatch is opened rather than carried on every row: 40 rows asking for their peers at once would
-// be 40 requests to read one page.
 function DeskCompare({ d }) {
   const [peers, setPeers] = useState(null);
   const [gone, setGone] = useState(false);
@@ -237,7 +234,7 @@ export default function WiretapPage() {
   const tz = useMemo(() => {
     try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return ''; }
   }, []);
-  // dispatches brought in by scripts/scrape_wiretap.py sit above the eight written for this page
+
   const { data: wire } = useApi('/wiretap?origin=scraped', { every: 300000 });
   const live = (wire && Array.isArray(wire.items)) ? wire.items : [];
   const feed = useMemo(() => (live.length ? live.concat(wiretapFeed) : wiretapFeed), [live]);
@@ -257,13 +254,10 @@ export default function WiretapPage() {
   }), [kind, q, feed]);
   const filtering = kind !== 'all' || q.trim() !== '';
 
-  // 100+ dispatches is not one screen, and asking the floor for fewer rows would blind the search
-  // box to everything it did not fetch. so: read the wire once, show twenty at a time.
   const [limit, setLimit] = useState(PAGE);
   useEffect(() => { setLimit(PAGE); }, [kind, q]);
   const visible = useMemo(() => shown.slice(0, limit), [shown, limit]);
-  // the six freshest, one per desk: a scraper run stamps a whole paper at the same second, so a
-  // plain sort fills the box with six headlines from whoever was fetched last
+
   const latest = useMemo(() => {
     const seen = new Set();
     return feed.slice()

@@ -1,4 +1,4 @@
-/* ---------- The Wiretap ---------- */
+
 .wiretap {
   padding-bottom: 90px
 }
@@ -7,7 +7,6 @@
   margin-bottom: 0
 }
 
-/* ticker */
 .wticker {
   position: relative;
   display: flex;
@@ -74,7 +73,6 @@
   }
 }
 
-/* layout */
 .wiretap-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 372px;
@@ -86,7 +84,6 @@
   min-width: 0
 }
 
-/* dispatches */
 .wd {
   border: 1px solid var(--line);
   background: rgba(255, 255, 255, .42);
@@ -146,8 +143,6 @@
   padding-top: 3px
 }
 
-/* the country column is a grid track: a dispatch from no country in particular (the wires file
-   "World") still has to occupy it, or the headline is squeezed into 54px */
 .wd-code-wire::before {
   content: "\2022";
   opacity: .38
@@ -270,11 +265,6 @@
   transition: transform .35s cubic-bezier(.4, 0, .3, 1)
 }
 
-/* ---------- the spectrum ----------
-   every desk carries a lean from -3 to +3, stored in wiretap_desks and rated by us. blue is left,
-   red is right, grey is the wires. the colour shows on the +/- mark and on the dot in a compare
-   block, where the words "left" / "centre" / "right" are printed beside it so nothing is carried by
-   colour alone */
 .wd-mark {
   color: var(--gold)
 }
@@ -372,7 +362,7 @@
 
 .wd-others li {
   display: grid;
-  grid-template-columns: 12px auto auto;/* dot, paper, rating */
+  grid-template-columns: 12px auto auto;
   gap: 4px 8px;
   align-items: baseline
 }
@@ -432,7 +422,6 @@
   transform: rotate(90deg)
 }
 
-/* the drawer: animates open without re-rendering the reveal class away */
 .wd-body {
   display: grid;
   grid-template-rows: 0fr;
@@ -555,15 +544,13 @@
   border-bottom: 1px solid rgba(169, 124, 47, .4)
 }
 
-/* floor */
 .wfloor {
   position: sticky;
   top: 88px;
   border: 1px solid var(--line);
   background: linear-gradient(180deg, rgba(20, 33, 58, .03), rgba(255, 255, 255, .5));
   padding: 16px 16px 20px;
-  /* taller than the screen and stuck at the top: without its own scroll the bottom of the box -
-     the sittings, the diary, the clock - could not be reached with the wheel over it */
+
   max-height: calc(100vh - 104px);
   overflow-y: auto;
   scrollbar-width: thin;

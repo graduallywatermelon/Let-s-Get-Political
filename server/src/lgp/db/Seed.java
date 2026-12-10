@@ -215,7 +215,6 @@ public final class Seed {
 		return arr(wire.get("feed")).size();
 	}
 
-	// "1" for a bill, "L-01" for a ledger pair, a wiretap slug for a dispatch
 	public static Long targetId(String type, String id) {
 		if ("BILL".equals(type)) {
 			return Db.one("select id from bills where id=?", rs -> rs.getLong(1), id);

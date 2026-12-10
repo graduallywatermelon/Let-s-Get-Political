@@ -207,7 +207,7 @@ public class Writes {
 		Long counted = Db.one("select checks_base + (select count(*) from verifies where ledger_id=?)"
 				+ " from ledger where id=?", rs -> rs.getLong(1), rowId, rowId);
 		checks = counted == null ? 0 : counted.intValue();
-		// one pair is only called verified once a dozen strangers have looked, a citizen filing starts it idle
+
 		Db.upd("update ledger set status=? where id=? and origin='citizen'", checks >= 12 ? "verified" : "awaiting review",
 				rowId);
 		Map<String, Object> again = needLedger(refOrId);

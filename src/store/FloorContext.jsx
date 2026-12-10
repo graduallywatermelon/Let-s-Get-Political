@@ -1,26 +1,25 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { forgetSeat, hasSeat, seat as sitDown, seatHolder, whoIsSeated } from './api';
+import {
+  dropPaper,
+  forgetSeat,
+  hasSeat,
+  seatHolder,
+  signIn as enter,
+  signOut as leave,
+  signUp as join,
+  whoIsSeated,
+} from './api';
 
-/**
- * The two facts every page on this site has to agree about, kept in one place instead of being
- * re-derived by each component:
- *
- * 1. **is this device sitting in a gallery seat?** the floor has no passwords, so a write (vote,
- *    comment, amendment, flag) needs a bearer token first. components used to each call `seat()`
- *    themselves before posting; now they ask the provider for one and read `seated` off the context;
- * 2. **did the java floor answer the last time we asked?** `useApi` reports every call back here, so
- *    the header can say "floor live" or "floor offline" once rather than nine components each
- *    noticing on their own. `offline` here means the request never arrived - a 409 from a division
- *    that closed is the floor answering perfectly well.
- */
 const FloorContext = createContext(null);
 
 export function FloorProvider({ children }) {
-  const [seated, setSeated] = useState(() => hasSeat());
-  const [who, setWho] = useState(() => seatHolder());
+  const [who, setWho] = useState(() => (hasSeat() ? seatHolder() : null));
   const [connection, setConnection] = useState('unknown');
+  const [session, setSession] = useState(0);
+  const [signInOpen, setSignInOpen] = useState(false);
+  const [signInWhy, setSignInWhy] = useState('');
   const reported = useRef('unknown');
-  const taking = useRef(null);
+  const checking = useRef(null);
 
   const report = useCallback((next) => {
     if (reported.current === next) return;
@@ -28,65 +27,95 @@ export function FloorProvider({ children }) {
     setConnection(next);
   }, []);
 
-  const ensureSeat = useCallback(async (alias) => {
-    const t = await sitDown(alias);
-    if (t) {
-      setSeated(true);
-      setWho(seatHolder());
-    }
-    return t;
+  const closeSignIn = useCallback(() => {
+    setSignInOpen(false);
+    setSignInWhy('');
   }, []);
 
-  const leaveSeat = useCallback(() => {
-    forgetSeat();
-    setSeated(false);
+  const askSignIn = useCallback((reason) => {
+    setSignInWhy(reason || 'Sign in to take part.');
+    setSignInOpen(true);
+  }, []);
+
+  const requireSeat = useCallback(
+    (reason) => {
+      if (who) return true;
+      askSignIn(reason);
+      return false;
+    },
+    [who, askSignIn],
+  );
+
+  const after = useCallback((user) => {
+    if (!user) return null;
+    dropPaper();
+    setSession((n) => n + 1);
+    setWho(user);
+    report('live');
+    closeSignIn();
+    return user;
+  }, [report, closeSignIn]);
+
+  const signIn = useCallback(async (credentials) => after(await enter(credentials)), [after]);
+  const signUp = useCallback(async (details) => after(await join(details)), [after]);
+
+  const signOut = useCallback(async () => {
+    await leave();
+    dropPaper();
+    setSession((n) => n + 1);
     setWho(null);
   }, []);
 
-  /** a device that came back with a token asks the floor whether it still means something */
-  const checkSeat = useCallback(async () => {
-    const found = await whoIsSeated();
-    if (found) {
-      setSeated(true);
-      setWho({ ...(seatHolder() || {}), ...found });
-      report('live');
-      return found;
-    }
-    return ensureSeat();
-  }, [ensureSeat, report]);
-
   useEffect(() => {
-    if (taking.current) return;
-    taking.current = (hasSeat() ? checkSeat() : ensureSeat())
-      .then((t) => {
-        if (t) report('live');
-        return t;
+    if (checking.current || !hasSeat()) return;
+    checking.current = whoIsSeated()
+      .then((found) => {
+        if (found) {
+          setWho({ ...(seatHolder() || {}), ...found });
+          report('live');
+        } else {
+          setWho(null);
+        }
+        return found;
       })
       .catch((e) => {
         if (e && e.offline) report('offline');
         return null;
       })
       .finally(() => {
-        taking.current = null;
+        checking.current = null;
       });
-  }, [ensureSeat, checkSeat, report]);
+  }, [report]);
 
   const value = useMemo(
-    () => ({ seated, who, connection, live: connection !== 'offline', ensureSeat, leaveSeat, report }),
-    [seated, who, connection, ensureSeat, leaveSeat, report],
+    () => ({
+      who,
+      session,
+      seated: !!who,
+      connection,
+      live: connection !== 'offline',
+      signInOpen,
+      signInWhy,
+      askSignIn,
+      closeSignIn,
+      requireSeat,
+      signIn,
+      signUp,
+      signOut,
+      report,
+    }),
+    [who, session, connection, signInOpen, signInWhy, askSignIn, closeSignIn, requireSeat, signIn, signUp, signOut, report],
   );
 
   return <FloorContext.Provider value={value}>{children}</FloorContext.Provider>;
 }
 
-/** for components: this app always renders inside the provider, so a missing one is a bug worth naming */
 export function useFloor() {
   const ctx = useContext(FloorContext);
   if (!ctx) throw new Error('useFloor was called outside a <FloorProvider>');
   return ctx;
 }
 
-/** for the store hooks: reporting is a bonus, so they must not explode when rendered bare in a test */
 export function useFloorSafe() {
   return useContext(FloorContext);
 }

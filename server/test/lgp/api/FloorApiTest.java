@@ -17,11 +17,6 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 
-/**
- * Talks to a floor that is actually running, over http, the way the site does. Nothing here is mocked:
- * seats, votes and problems are the real ones out of mysql. Point it somewhere else with
- * -Dapi=http://host:port/api. If nothing is listening the whole set is reported as skipped, not failed.
- */
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class FloorApiTest {
 
@@ -58,8 +53,7 @@ class FloorApiTest {
 		return HTTP.send(b.build(), HttpResponse.BodyHandlers.ofString());
 	}
 
-	/** every write needs an account, so the http tests register a fresh citizen each time */
-	static String takeSeat() throws Exception {
+		static String takeSeat() throws Exception {
 		return join("junit" + System.nanoTime());
 	}
 

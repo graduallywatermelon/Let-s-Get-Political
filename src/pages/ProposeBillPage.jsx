@@ -9,7 +9,7 @@ const CATEGORIES = ['Environment', 'Technology & rights', 'Economy', 'Housing', 
 const ROMAN = ['I', 'II', 'III'];
 
 export default function ProposeBillPage() {
-  const { ensureSeat } = useFloor();
+  const { requireSeat } = useFloor();
   const { add } = useCollection('bills');
   const [step, setStep] = useState(0);
   const [f, setF] = useState({ title: '', category: CATEGORIES[0], alias: '', desc: '', body: '' });
@@ -33,14 +33,14 @@ export default function ProposeBillPage() {
     e.preventDefault();
     if (!validate()) return;
     const text = { title: f.title.trim(), desc: f.desc.trim(), body: f.body.trim(), category: f.category, alias: f.alias.trim() };
+    if (!requireSeat('Sign in to table a bill. The sponsor line is the name on your account.')) return;
     setBusy(true);
     try {
-      await ensureSeat(text.alias); // the seat carries the display name, so the sponsor line is not "A citizen"
       const made = await post('/bills', text);
       setFiled({ billId: made.id, ref: made.ref });
     } catch (err) {
       if (!err.offline) {
-        // LgpCore owns the rules for what a tabled bill is; say what it said
+
         setErrs({ [err.field || 'title']: err.message });
         setBusy(false);
         return;

@@ -7,8 +7,6 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import com.sun.net.httpserver.HttpServer;
 
-// one process, one address. once npm run build has made dist/, this hands the finished page out
-// from the same port as /api, so nobody needs a second server to look at the site.
 class Static {
 
 	private final Path root;
@@ -39,7 +37,7 @@ class Static {
 		}
 		byte[] data = Files.readAllBytes(file);
 		ex.getResponseHeaders().set("Content-Type", type(file.getFileName().toString()));
-		// files under /assets/ carry a hash in their name and never change; index.html always gets re-checked
+
 		ex.getResponseHeaders().set("Cache-Control",
 				path.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache");
 		ex.sendResponseHeaders(200, data.length);
@@ -47,7 +45,6 @@ class Static {
 		ex.close();
 	}
 
-	// /bill/3 is a react route, not a folder, so anything missing on disk falls back to index.html
 	private Path pick(String path) {
 		String wanted = path.endsWith("/") ? path + "index.html" : path.substring(1);
 		Path file = root.resolve(wanted).normalize();

@@ -9,7 +9,6 @@ import { SEAT_TOKEN, USER, reply, router, signedIn, whoBody } from '../../test/f
 
 const SEAT_KEY = ['lsgp', 'v1', 'seat'].join('.');
 
-/** the header as the app renders it: the chrome, plus the one dialog the context can open */
 function renderHeader(stub) {
   vi.stubGlobal('fetch', stub);
   return render(

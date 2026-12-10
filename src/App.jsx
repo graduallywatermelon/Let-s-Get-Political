@@ -10,10 +10,10 @@ import LedgerDetailPage from './pages/LedgerDetailPage';
 import ProposeLedgerPage from './pages/ProposeLedgerPage';
 import WiretapPage from './pages/WiretapPage';
 
+import AccountDialog from './components/common/AccountDialog';
 import Cursor from './components/chrome/Cursor';
 import Guides from './components/chrome/Guides';
 import GavelCanvas from './components/final/GavelCanvas';
-
 
 const FEATURE = ['/bills', '/bill', '/ledger', '/wiretap'];
 
@@ -39,6 +39,7 @@ export default function App() {
       </Route>
       <Route path="*" element={<Home />} />
       </Routes>
+      <AccountDialog />
     </>
   );
 }

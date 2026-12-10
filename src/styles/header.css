@@ -96,7 +96,6 @@ header {
       line-height: 1.9
     }
 
-
     #gavelSpot {
       width: 26px;
       height: 46px;
@@ -174,7 +173,6 @@ header {
       box-shadow: 0 0 12px rgba(201, 162, 75, .5)
     }
 
-/* ---------- live dot on The Wiretap ---------- */
 .nav nav .nav-live {
   display: inline-block;
   width: 6px;
@@ -203,7 +201,6 @@ header {
   }
 }
 
-/* the account control: one button until you are signed in, then your name and a way out */
 .nav-right {
   display: flex;
   align-items: center;

@@ -76,7 +76,7 @@ describe('a desk is rated, and says so in words as well as colour', () => {
   });
 
   it('does not mistake a clock time or a year for a disputed figure', () => {
-    // the first version of this flagged "ours 39, theirs 5/13" because the summary said 5:13am
+
     expect(figuresDiffer('Quake kills 39 in Gansu', 'Quake kills 39 at 5:13am local time, 2026 report')).toBeNull();
     expect(figuresDiffer('Senate vote 51-49', 'Senate vote 51-49 in 2024')).toBeNull();
   });

@@ -47,7 +47,6 @@ ENV_FILE = os.path.join(ROOT, 'server', '.env')
 AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36'
 
 DESKS = [
-    # left
     {
         'key': 'jacobin', 'label': 'Jacobin', 'how': 'rss', 'lean': -3,
         'url': 'https://jacobin.com/feed',
@@ -90,7 +89,6 @@ DESKS = [
         'place': 'New Delhi', 'country': 'India', 'code': 'IN',
         'note': 'Indian centre, watchdog investigations',
     },
-    # centre
     {
         'key': 'reuters', 'label': 'Reuters via Google News', 'how': 'rss', 'lean': 0,
         'url': 'https://news.google.com/rss/search?q=site:reuters.com&hl=en-US&gl=US&ceid=US:en',
@@ -115,7 +113,6 @@ DESKS = [
         'place': 'Chandigarh', 'country': 'India \u00b7 Punjab', 'code': 'IN',
         'note': 'regional daily, Punjab and Chandigarh',
     },
-    # right
     {
         'key': 'timesofindia', 'label': 'Times of India', 'how': 'rss', 'lean': 1,
         'url': 'https://timesofindia.indiatimes.com/rssfeedstopstories.cms',
@@ -168,8 +165,6 @@ BALLOT = ('election', 'electoral', 'vote', 'voter', 'ballot', 'candidate', 'poll
 HOUSE = ('assembly', 'parliament', 'parliamentary', 'vidhan', 'lok sabha', 'rajya sabha', 'senate',
          'lawmaker', 'lawmakers', 'mla', 'mlas', 'mp', 'mps', 'committee', 'speaker', 'resolution',
          'resolutions', 'motion', 'no-confidence', 'ordinance', 'bipartisan')
-# 'missile strikes' is a crisis and 'general strike' is a street, and both contain 'strike'. the
-# violent reading is checked first, otherwise gaza files under protests
 CONFLICT = ('airstrike', 'air strike', 'missile strike', 'drone strike', 'bombing', 'bomb attack',
             'shelling', 'shooting', 'massacre', 'killed', 'dead', 'died', 'deaths', 'casualties',
             'strike on', 'strikes on', 'strikes hit', 'fire on', 'offensive in')
@@ -180,14 +175,11 @@ CRISIS = ('killed', 'kills', 'died', 'death', 'deaths', 'blast', 'blasts', 'bomb
           'attacks', 'shooting', 'earthquake', 'flood', 'cyclone', 'landslide', 'crash', 'missile',
           'missiles', 'airstrike', 'massacre', 'hostage', 'injure', 'injured', 'wounded', 'casualties',
           'explosion', 'trapped', 'rape', 'raped', 'assault', 'molest')
-# deliberately no 'minister': "tiger recaptured, forest minister says" is a tiger story
 POLICY = ('budget', 'tariff', 'trade', 'bill', 'law', 'reform', 'tax', 'taxation', 'policy',
           'sanctions', 'government', 'govt', 'cabinet', 'regulation', 'spending', 'subsidy',
           'wages', 'pension', 'agreement', 'talks', 'summit', 'treaty', 'deal', 'immigration',
           'ceasefire', 'white paper', 'green paper')
 
-# the feeds carry sport and film as well; this is a political wiretap, so those are dropped.
-# whole words only, because 'actor' lives inside 'factory' and a factory bombing is not cinema
 NOISE = ('vs', 'premier league', 'football', 'footballer', 'cricket', 'batsman', 'bowler', 'wicket',
          'tennis', 'nba', 'boxing', 'olympic', 'olympics', 'ipl', 'match win', 'match', 'goal',
          'goals', 'medal', 'medals', 'golf', 'championship', 'champion', 'tournament', 'stadium',
@@ -197,14 +189,10 @@ NOISE = ('vs', 'premier league', 'football', 'footballer', 'cricket', 'batsman',
          'beauty', 'fashion week', 'game', 'games', 'series win', 'points table', 'basketball',
          'bundesliga', 'la liga', 'uefa', 'fifa', 'test match', 'hockey', 'skating', 'athletics',
          'world cup', 'ranji', 'wbtc', 'wimbledon', 'grand slam',
-         # added after a live run, when one entertainment item got through on none of the words above:
-         # "NBC makes up for Goo Goo Dolls Thanksgiving backlash with cheeky SNF segment"
          'nfl', 'snf', 'nhl', 'mlb', 'pga', 'lpga', 'super bowl', 'touchdown', 'quarterback',
          'thanksgiving', 'gala', 'award show', 'late night', 'talk show', 'comedy', 'cartoon',
          'netflix', 'ott', 'disney', 'remake', 'spin-off', 'cameo')
 
-# a word list alone is still too blunt: "judge deals blow to trump's golf course project" carries a
-# sport word and is a court ruling. anything on this list keeps its dispatch, noise word or not.
 CIVIC = ('president', 'pm', 'prime minister', 'premier minister', 'minister', 'ministers',
          'ministry',
          'government', 'govt', 'parliament', 'parliamentary', 'assembly', 'vidhan', 'council',
@@ -225,12 +213,10 @@ CIVIC = ('president', 'pm', 'prime minister', 'premier minister', 'minister', 'm
          'governor', 'mayor', 'municipal', 'ward', 'cabinet', 'opposition', 'coalition',
          'resigns', 'resignation', 'lawmaker', 'lawmakers')
 
-
 def whole_words(words):
     """one regex for a word list. whole words, so 'actor' cannot match inside 'factory'; an optional
     s/es ending, so 'protest' still catches 'protests' and 'strike' catches 'strikes'"""
     return re.compile(r'\b(?:' + '|'.join(re.escape(w.strip()) for w in words) + r')(?:es|s)?\b')
-
 
 NOISE_WORDS = whole_words(NOISE)
 CIVIC_WORDS = whole_words(CIVIC)
@@ -241,7 +227,6 @@ COURT_WORDS = whole_words(COURT)
 CRISIS_WORDS = whole_words(CRISIS)
 POLICY_WORDS = whole_words(POLICY)
 CONFLICT_WORDS = whole_words(CONFLICT)
-
 
 def classify(headline):
     """which desk a dispatch belongs on. order is the argument: a protest arrest is a street story
@@ -256,7 +241,6 @@ def classify(headline):
             return desk
     return 'wire'
 
-
 def clean(text):
     """tags out, entities back, spaces flat"""
     if not text:
@@ -265,7 +249,6 @@ def clean(text):
     t = html.unescape(t)
     t = t.replace('\u00a0', ' ')
     return re.sub(r'\s+', ' ', t).strip()
-
 
 def fetch(url, seconds=25):
     req = urllib.request.Request(url, headers={'User-Agent': AGENT, 'Accept-Language': 'en'})
@@ -279,14 +262,12 @@ def fetch(url, seconds=25):
             return fetch_with_curl(url, seconds)
         raise
 
-
 def fetch_with_curl(url, seconds):
     curl = subprocess.run(['curl', '-s', '--compressed', '-L', '-m', str(seconds), '-A', AGENT, url],
                           capture_output=True)
     if curl.returncode != 0 or not curl.stdout:
         raise RuntimeError('curl could not reach it (exit %d)' % curl.returncode)
     return curl.stdout.decode('utf-8', 'replace')
-
 
 def when(raw):
     if not raw:
@@ -299,10 +280,8 @@ def when(raw):
     except Exception:
         return datetime.now().astimezone().isoformat(timespec='seconds')
 
-
 def slug(key, url):
     return '%s-%s' % (key, hashlib.sha1(url.encode('utf-8')).hexdigest()[:12])
-
 
 def tidy_lead(headline, description, desk):
     """a standfirst that repeats the headline is worse than no standfirst. google news hands back the
@@ -319,12 +298,10 @@ def tidy_lead(headline, description, desk):
         return ''
     return t
 
-
 STOP = ('the', 'and', 'for', 'with', 'from', 'that', 'this', 'than', 'after', 'over', 'into',
         'its', 'has', 'have', 'was', 'were', 'are', 'will', 'says', 'said', 'about', 'their',
         'they', 'what', 'when', 'where', 'while', 'amid', 'not', 'but', 'his', 'her', 'who',
         'how', 'why', 'new', 'year', 'years', 'says', 'week', 'day', 'tells', 'over')
-
 
 COMMON = ('police', 'government', 'minister', 'ministers', 'court', 'courts', 'president', 'pm',
           'people', 'country', 'state', 'states', 'national', 'india', 'world', 'york', 'delhi',
@@ -332,14 +309,12 @@ COMMON = ('police', 'government', 'minister', 'ministers', 'court', 'courts', 'p
           'parties', 'election', 'news', 'story', 'video', 'photos', 'live', 'update', 'updates',
           'first', 'more', 'calls', 'call', 'warns', 'after', 'news', 'week', 'day', 'year')
 
-
 def words(text):
     """the words that identify the event itself. no stopwords, no words every political desk uses
     (police, government, minister - two unrelated crackdowns would match on those), and no bare
     numbers: two desks reporting a toll differently is the entire point of grouping them"""
     flat = re.sub(r'\b\d[\d,.]*\b', ' ', (text or '').lower())
     return {w for w in re.findall(r"[a-z][a-z'-]{3,}", flat) if w not in STOP and w not in COMMON}
-
 
 def same_story(mine, theirs):
     """containment, not jaccard: a scroll headline and a times headline for one event are different
@@ -352,10 +327,8 @@ def same_story(mine, theirs):
         return False
     return len(shared) / float(min(len(mine), len(theirs))) >= 0.40
 
-
 CREDIT = re.compile(r'(?i)(click for|read more|read also|sign up|subscribe|cookie|all rights|'
                     r'advertise|download (our|the) app|follow us|your email|privacy policy)')
-
 
 def paragraphs(page):
     """the article's own paragraphs. crude and effective: a paragraph nobody wrote is shorter than
@@ -371,7 +344,6 @@ def paragraphs(page):
         out.append(t)
     return out
 
-
 def full_paras(url):
     """opens the article for the summary the feed did not carry. a desk whose page is rendered by
     javascript or held behind a paywall answers with nothing, which is why three of them run on
@@ -380,7 +352,6 @@ def full_paras(url):
         return paragraphs(fetch(url))[:4]
     except Exception:
         return []
-
 
 def desk_sql():
     """keeps wiretap_desks honest: the python list is the source of truth for feeds and lean, the
@@ -393,7 +364,6 @@ def desk_sql():
                    % (quote(d['key']), quote(d['label']), quote(str(d.get('lean', 0))),
                       quote(d['url']), quote(d.get('note', ''))))
     return '\n'.join(out) + '\n'
-
 
 def group_stories(rows, days=5):
     """files dispatches under one story per event. every headline of the week is compared with every
@@ -414,7 +384,6 @@ def group_stories(rows, days=5):
     for r in rows:
         r['story'] = keys.get(r['id'], r['id'])
     return rows
-
 
 def story_keys(entries):
     """union-find over [slug, words] pairs: two headlines about one event share a key, and because
@@ -437,7 +406,6 @@ def story_keys(entries):
                 if a != b:
                     parent[max(a, b)] = min(a, b)
     return {slug: find(slug) for slug, _ in entries}
-
 
 def regroup(quiet):
     """re-files every stored dispatch under the current matching rule, so the rule can be tuned
@@ -465,7 +433,6 @@ def regroup(quiet):
     print('   %d dispatches re-filed' % moved)
     return load_into_mysql('\n'.join(sql) + '\n', quiet)
 
-
 def rss_items(text, desk):
     try:
         root = ET.fromstring(text.encode('utf-8', 'replace'))
@@ -490,7 +457,6 @@ def rss_items(text, desk):
         })
     return out
 
-
 def tribune_items(text, desk):
     """their rss answers 403 to a crawler, so the chandigarh listing is read straight"""
     out = []
@@ -507,13 +473,11 @@ def tribune_items(text, desk):
                     'content': '', 'url': url, 'filed': when(None)})
     return out
 
-
 def is_noise(row):
     h = row['headline'].lower()
     if not NOISE_WORDS.search(h):
         return False
     return not CIVIC_WORDS.search(h)
-
 
 def gather(desk, limit, keep_noise=False, bodies=3):
     try:
@@ -551,7 +515,6 @@ def gather(desk, limit, keep_noise=False, bodies=3):
         })
     return rows
 
-
 def quote(v):
     if v is None:
         return 'null'
@@ -559,7 +522,6 @@ def quote(v):
     s = s.replace('\\', '\\\\').replace("'", "\\'")
     s = s.replace('\n', '\\n').replace('\r', '\\r')
     return "'" + s + "'"
-
 
 def sql_for(rows):
     out = ['set names utf8mb4;']
@@ -578,11 +540,9 @@ def sql_for(rows):
         out.append((columns + keep) % args)
     return '\n'.join(out) + '\n'
 
-
 def lean_tag(lean):
     """how a desk's lean reads on the console: L2 is two steps left, C is centre"""
     return 'C' if not lean else ('L%d' % -lean if lean < 0 else 'R%d' % lean)
-
 
 def env_value(name, fallback):
     if not os.path.exists(ENV_FILE):
@@ -592,7 +552,6 @@ def env_value(name, fallback):
         if line.upper().startswith(name + '='):
             return line.split('=', 1)[1].strip().strip('"')
     return fallback
-
 
 def load_into_mysql(sql, quiet):
     mysql_bin = env_value('MYSQL_BIN', 'mysql')
@@ -609,7 +568,6 @@ def load_into_mysql(sql, quiet):
         print('   loaded into %s' % env_value('DB_NAME', 'lgp_web'))
     return True
 
-
 def ask_mysql(sql, quiet):
     """runs sql and hands back the rows, tab separated (mysql -N -B). '' when it failed"""
     mysql_bin = env_value('MYSQL_BIN', 'mysql')
@@ -623,7 +581,6 @@ def ask_mysql(sql, quiet):
         print('mysql said: ' + run.stderr.decode('utf-8', 'replace').strip())
         return []
     return run.stdout.decode('utf-8', 'replace').splitlines()
-
 
 def purge_noise(quiet):
     """deletes the scraped rows that the current noise filter would not have fetched, so a table
@@ -642,7 +599,6 @@ def purge_noise(quiet):
         sql.append("delete from wiretap_items where slug=%s;" % quote(slug_name))
     return load_into_mysql('\n'.join(sql) + '\n', quiet)
 
-
 def prune_sql(desks_rows):
     """drop the scraped rows of a desk that this run did not find again (a desk that fetched
     nothing is left alone, so a dead feed cannot empty the table)"""
@@ -658,18 +614,16 @@ def prune_sql(desks_rows):
                    " and slug not in (%s);" % (quote(key), slugs))
     return '\n'.join(out) + '\n'
 
-
 def wipe(quiet):
     sql = ("delete c from comments c join wiretap_items w on w.id = c.target_id"
            " where c.target_type='WIRETAP' and w.origin='scraped';"
            " delete from wiretap_items where origin='scraped';\n")
     return load_into_mysql(sql, quiet)
 
-
 def main():
-    ap = argparse.ArgumentParser(description='fill the wiretap from al jazeera, nytimes, reuters and the tribune')
+    ap = argparse.ArgumentParser(description='fill the wiretap from the eighteen desks in wiretap_desks')
     ap.add_argument('--load', action='store_true', help='upsert into mysql as well')
-    ap.add_argument('--only', help='comma list of desks: aljazeera,nytimes,reuters,tribune')
+    ap.add_argument('--only', help='comma list of desk keys, e.g. guardian,aljazeera,reuters,tribune')
     ap.add_argument('--limit', type=int, default=6, help='dispatches per desk (default 6)')
     ap.add_argument('--bodies', type=int, default=3,
                     help='how many articles per desk to open for a longer summary (default 3)')
@@ -758,7 +712,6 @@ def main():
             return 1
         return 0 if load_into_mysql(desk_sql() + sql_for(rows), a.quiet) else 1
     return 0 if rows else 1
-
 
 if __name__ == '__main__':
     sys.exit(main())

@@ -4,11 +4,8 @@ import WiretapPage, { Dispatch } from './WiretapPage';
 import { FloorProvider } from '../store/FloorContext';
 import { wiretapFeed } from '../data/wiretapItems';
 
-// the page always shows the scraped filing above the eight dispatches written for it
 const TOTAL = 45 + wiretapFeed.length;
 
-// the page reads the wire through useApi. the tests below that render one <Dispatch> do not care;
-// the paging tests do, so the whole read hook is stubbed with a filing cabinet we fill by hand
 const { wire } = vi.hoisted(() => ({ wire: { items: [], streams: [], ticker: [], sittings: [] } }));
 vi.mock('../store/useApi', () => ({
   useApi: (path) => ({
@@ -137,7 +134,7 @@ describe('the wiretap opens a page at a time', () => {
     expect(now.length).toBe(6);
     expect(now[0].textContent).toContain('Dispatch number');
     expect(now[0].querySelector('.lean-dot').className).toContain('lean-c');
-    // a plain sort would fill the box with six from whichever desk was fetched last
+
     const papers = now.map((b) => b.querySelector('b').textContent);
     expect(new Set(papers).size).toBe(6);
   });

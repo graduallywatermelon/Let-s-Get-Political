@@ -27,7 +27,6 @@ export default function Hero() {
                   </linearGradient>
                 </defs>
 
-
                 <path className="cast" d={TEAR_OUTLINE} />
 
                 <path className="edge" d={TEAR_OUTLINE} />

@@ -31,7 +31,7 @@ export default function BillDetailPage() {
   const [reporting, setReporting] = useState(false);
   const { flagged: flaggedHere } = useReports('bill', id);
   if (!bill) return <NotFound id={id} />;
-  // on the server a flag count is a number on the row, not something this browser has to remember
+
   const flagged = bill.flags !== undefined ? bill.flags >= 2 : flaggedHere;
   const clauses = bill.clauses && bill.clauses.length ? bill.clauses : clausesFor(bill);
   return (

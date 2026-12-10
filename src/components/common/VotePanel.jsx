@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useCollection } from '../../store/useCollection';
 import { useApi } from '../../store/useApi';
 import { post, del, serverId, explain } from '../../store/api';
@@ -7,7 +7,7 @@ import { tally } from '../../store/domain';
 import { fmtCount } from '../../store/local';
 
 export default function VotePanel({ bill }) {
-  const { ensureSeat } = useFloor();
+  const { requireSeat, seated } = useFloor();
   const { items, add, update } = useCollection('votes');
   const { data: fromServer, served, refresh } = useApi('/bills/' + bill.id + '/tally', {
     enabled: !!serverId(bill.id),
@@ -16,8 +16,11 @@ export default function VotePanel({ bill }) {
   const [pending, setPending] = useState(false);
   const [note, setNote] = useState(null);
 
-  // server first: one citizen, one row per division, and it is the thing that knows whether the
-  // division is still open. the localStorage vote is the offline path, exactly as before.
+  useEffect(() => {
+    setAnswer(null);
+    setNote(null);
+  }, [seated]);
+
   const id = serverId(bill.id);
   const remote = id ? answer || (served ? fromServer : null) : null;
   const t = remote || tally(bill, items, bill.id);
@@ -31,10 +34,13 @@ export default function VotePanel({ bill }) {
 
   const cast = async (side) => {
     if (!id) return localCast(side);
+    if (!requireSeat('Sign in to vote on this division.')) {
+      setNote('Sign in to vote on this division.');
+      return;
+    }
     setPending(true);
     setNote(null);
     try {
-      await ensureSeat();
       const out = side === null ? await del('/bills/' + id + '/vote') : await post('/bills/' + id + '/vote', { side });
       setAnswer(out);
       setPending(false);

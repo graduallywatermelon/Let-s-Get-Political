@@ -12,8 +12,7 @@ function AmendmentRow({ a, n, onSecond }) {
   const { items, add, remove } = useCollection('supports');
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  // a row from the server already knows whether this citizen seconded it, and counts that second in
-  // `supports`; a row that only exists in localStorage needs the local tally adding on
+
   const mine = a.ownIncluded ? !!a.secondedByMe : !!items.find((s) => s.amId === a.id);
   const total = (a.supports || 0) + (mine && !a.ownIncluded ? 1 : 0);
 
@@ -52,7 +51,7 @@ function AmendmentRow({ a, n, onSecond }) {
 }
 
 export default function AmendmentBoard({ bill }) {
-  const { ensureSeat } = useFloor();
+  const { requireSeat } = useFloor();
   const { items: userAms, add } = useCollection('amendments');
   const id = serverId(bill.id);
   const { data, served, refresh } = useApi(id ? '/bills/' + id + '/amendments' : null);
@@ -68,13 +67,15 @@ export default function AmendmentBoard({ bill }) {
   const [alias, setAlias] = useState('');
   const ok = wording.trim().length >= 40;
 
-  /** @param {{id:string}} a  @param {boolean} on */
   const onSecond = id
     ? async (a, on) => {
         if (!serverId(a.id)) return;
+        if (!requireSeat('Sign in to second an amendment.')) {
+          setNote('Sign in to second an amendment.');
+          return;
+        }
         setNote(null);
         try {
-          await ensureSeat();
           await (on ? post : del)('/amendments/' + a.id + '/second');
           await refresh();
         } catch (e) {
@@ -98,12 +99,15 @@ export default function AmendmentBoard({ bill }) {
       add({ billId: bill.id, clause, wording: words, rationale: why, author: who, supports: 0 }, 'am');
       return clear();
     }
-    // the dropdown holds a label ("Clause 2 — Heading", "Whole bill"); the server wants the number
+
     const found = /Clause (\d+)/.exec(clause);
+    if (!requireSeat('Sign in to table an amendment.')) {
+      setNote('Sign in to table an amendment.');
+      return;
+    }
     setBusy(true);
     setNote(null);
     try {
-      await ensureSeat();
       await post('/bills/' + id + '/amendments', {
         clauseNo: found ? Number(found[1]) : 1,
         wording: words,

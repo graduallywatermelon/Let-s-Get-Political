@@ -1,8 +1,5 @@
-// The Wiretap — filed dispatches, the live floor, and the sitting diary.
-// Everything here is dated, sourced and re-openable. Demo copy as of Tue 27–Wed 28 Oct 2026.
 
-// Six desks and a catch-all. A tiger recaptured and a factory blast were both being filed "in the
-// house", which is a claim about a legislature that neither of them makes.
+
 export const KIND_LABEL = {
   vote: 'At the polls',
   street: 'On the streets',
@@ -25,9 +22,6 @@ export const FEED_FILTERS = [
   ['home', 'Your own floor'],
 ];
 
-// The row used to lead with the city the desk sits in — "Doha", "London" — which told a reader
-// nothing about who filed the dispatch. These are the names on the paper, keyed on the desk half of
-// source_key. Everything without a desk is written content, and this site's own wire is LSGP Wire.
 export const DESK_LABEL = {
   aljazeera: 'Al Jazeera',
   reuters: 'Reuters',
@@ -41,9 +35,6 @@ export function deskOf(d) {
   return DESK_LABEL[key] || 'LSGP Wire';
 }
 
-// Where a desk sits is a rating stored in wiretap_desks (lean, -3 to +3) and shown as a colour, so
-// it can be argued about at a viva instead of being buried in a class name. Blue is left, red is
-// right, grey is centre: the same ramp Ground News uses, applied to our own judgement of 18 desks.
 export function leanOf(d, fallback = 0) {
   const n = Number(d && d.lean);
   return Number.isFinite(n) ? Math.max(-3, Math.min(3, n)) : fallback;
@@ -63,10 +54,6 @@ export function leanName(lean) {
   return n < 0 ? 'Left' : 'Right';
 }
 
-// Two headlines of one event that report different figures — the whole reason to put the desks side
-// by side. Headlines only, because a summary is full of numbers that are not in dispute (a clock
-// time, a year, a district number), and clocks are how this check first lied: "ours 39, theirs 5/13"
-// was 5:13am.
 export function figuresDiffer(mine, theirs) {
   const nums = (t) => String(t || '')
     .replace(/\d{1,2}:\d{2}\s*(am|pm)?/gi, ' ')
@@ -301,7 +288,6 @@ export const wiretapTicker = [
   'NEW YORK · Security Council renews the 1591 Sudan sanctions panel to 11 December (res. 2830)',
 ];
 
-// The live floor. Two feeds of the same sitting, plus the standing channels.
 export const wiretapStreams = [
   {
     id: 'pvs-official-2710',
@@ -341,7 +327,6 @@ export const wiretapStreams = [
   },
 ];
 
-// Day-by-day diary of the sitting the video is showing.
 export const sittings = [
   ['Thu 22', 'Question hour never reached — the House adjourned after nine minutes over the Jhota killing.'],
   ['Fri 23', 'Ruckus again; a floral tribute to Parvinder Singh Jhota is read and the drug debate is scheduled.'],
@@ -350,7 +335,6 @@ export const sittings = [
   ['Tue 27', 'Eight resolutions adopted unanimously; Kartarpur and the welfare cluster close the session.'],
 ];
 
-// Which floor belongs to the reader. Matched on the clock, not on an IP lookup.
 const INDIA_FLOOR = {
     country: 'India',
     floor: 'Punjab Vidhan Sabha',
@@ -361,7 +345,6 @@ const INDIA_FLOOR = {
     portalUrl: 'https://pvs.neva.gov.in/',
   };
 
-// Browsers report either spelling of the same zone; older ones report Calcutta.
 export const FLOORS = {
   'Asia/Kolkata': INDIA_FLOOR,
   'Asia/Calcutta': INDIA_FLOOR,

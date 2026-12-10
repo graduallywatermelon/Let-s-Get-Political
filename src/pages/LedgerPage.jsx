@@ -48,7 +48,7 @@ export default function LedgerPage() {
   const [q, setQ] = useState('');
   const { data, served } = useApi('/ledger', { every: 25000 });
   const records = Array.isArray(data) ? data : allLedger(userEntries);
-  // a row from the server carries its own debate count and check count for this reader
+
   const onServer = (r) => typeof r.comments === 'number';
   const counts = useMemo(() => FILTERS.reduce((acc, [k]) => {
     acc[k] = k === 'all' ? records.length : records.filter((r) => r.status === k).length;

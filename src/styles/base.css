@@ -43,13 +43,11 @@
       display: block
     }
 
-
     #gavelStage,
     #gavelStage>div,
     #gavelStage canvas {
       pointer-events: none !important
     }
-
 
     #gavelTearRim {
       position: fixed;

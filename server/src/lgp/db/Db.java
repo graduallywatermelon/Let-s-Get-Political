@@ -10,7 +10,6 @@ public class Db {
 		T map(ResultSet rs) throws SQLException;
 	}
 
-	// a few writes that must all land, or none of them
 	public interface Tx<T> {
 		T run() throws SQLException;
 	}
@@ -32,8 +31,7 @@ public class Db {
 		}
 		pool = new Pool(url, Env.get("DB_USER", "root"), Env.get("DB_PASS"), Env.getInt("DB_POOL", 8),
 				Env.getInt("DB_POOL_WAIT_MS", 5000));
-		// prove it: borrow one and hand it straight back. a mysql that is still waking up fails here,
-		// where the caller can wait for it, instead of three statements later
+
 		try {
 			pool.giveBack(pool.borrow());
 		} catch (SQLException e) {
@@ -209,7 +207,6 @@ public class Db {
 		}
 	}
 
-	// inside a transaction every call has to share the one connection
 	private static Connection take() {
 		Connection held = TX.get();
 		return held != null ? held : borrow();

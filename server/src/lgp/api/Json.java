@@ -108,7 +108,6 @@ public final class Json {
 		return v;
 	}
 
-	// a json array on its own, used for the wiretap columns that hold a list rather than a record
 	@SuppressWarnings("unchecked")
 	public static List<Object> readList(String text) {
 		Object v = read(text);

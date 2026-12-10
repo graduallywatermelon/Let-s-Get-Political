@@ -29,7 +29,7 @@ export default function SubscribeForm() {
       setEmail('');
       show('Added — the paper posts each Friday, 09:00 GMT.');
     } catch (err) {
-      // 409 means the address is already on the paper, which is not a failure worth an error tone
+
       show(err.status === 409 ? 'That address is already on the paper.'
         : err.offline ? 'The floor is offline — the paper could not take the address.'
           : 'The paper would not take that address.');

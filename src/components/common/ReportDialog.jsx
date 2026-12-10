@@ -5,7 +5,7 @@ import { useFloor } from '../../store/FloorContext';
 import { REPORT_REASONS } from '../../data/social';
 
 export default function ReportDialog({ open, kind, refId, subject, onClose }) {
-  const { ensureSeat } = useFloor();
+  const { requireSeat } = useFloor();
   const { add } = useCollection('reports');
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
@@ -31,16 +31,18 @@ export default function ReportDialog({ open, kind, refId, subject, onClose }) {
       setDone(true);
       setTimeout(onClose, 1400);
     };
-    // the report always lands on this device so the badge appears at once; the server copy is what a
-    // moderator would actually see, so it is attempted first when the reference is one the server owns
+
     if (!serverId(refId)) {
       add({ kind, refId: String(refId), reason, note: note.trim() }, 'rep');
       return finish();
     }
+    if (!requireSeat('Sign in to flag this for review.')) {
+      setErr('Sign in to flag this for review.');
+      return;
+    }
     setBusy(true);
     setErr(null);
     try {
-      await ensureSeat();
       await post('/reports', { kind, refId: String(refId), reason, note: note.trim() });
       finish();
     } catch (e2) {

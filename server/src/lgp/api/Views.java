@@ -17,14 +17,9 @@ public final class Views {
 		return s == null ? "" : s;
 	}
 
-	// a dispatch knows its desk by the first half of source_key; wiretap_desks holds the name on the
-	// paper and where we rate that paper (-3 left to +3 right). written dispatches join to nothing,
-	// which is why the lean is coalesced to 0 rather than left null
 	private static final String WIRE_JOIN = " left join wiretap_desks d on d.desk_key"
 			+ " = substring_index(w.source_key, '-', 1)";
 
-	// one page of a list, plus how many rows the whole question has. total stays -1 when nobody
-	// asked for a page, because then no counting query ran and the list is simply as long as it is.
 	public static class Slice {
 		public final List<Map<String, Object>> rows;
 		public final long total;
@@ -35,7 +30,6 @@ public final class Views {
 		}
 	}
 
-	// ?size=20&page=3 . nobody asks for a size, nobody gets cut short.
 	static int[] window(String size, String page) {
 		int n = number(size, 0);
 		if (n < 0) {
@@ -84,7 +78,6 @@ public final class Views {
 		return "OPEN".equalsIgnoreCase(status) && closesAt > now() ? "live" : "closed";
 	}
 
-	// the seed copy keeps one paragraph per line for the short list, clause bodies use a blank line
 	private static List<Object> lines(String text) {
 		List<Object> out = new ArrayList<Object>();
 		if (text != null) {
@@ -173,7 +166,6 @@ public final class Views {
 		return new Slice(rows, counted(win, "select count(*)" + BILL_FROM, where, filters));
 	}
 
-	// the count only runs when somebody asked for a page
 	private static long counted(int[] win, String head, StringBuilder where, List<Object> filters) {
 		if (win[0] <= 0) {
 			return -1L;
@@ -344,7 +336,6 @@ public final class Views {
 		return row;
 	}
 
-	// both sides of a pair keep their own list of references, so those live in their own table
 	@SuppressWarnings("unchecked")
 	private static void fillSources(Map<String, Object> row) {
 		Object rowId = row.remove("rowId");
@@ -390,12 +381,6 @@ public final class Views {
 				"story", nz(rs.getString("story_key")), "peers", Integer.valueOf(rs.getInt("story_peers")));
 	}
 
-	// all, or one desk: web (written for the site) / scraped (brought in by scripts/scrape_wiretap.py)
-	// the page is a wire, not one newspaper: row_number() gives each desk its own running order and the
-	// outer sort walks those rows one desk at a time, so the front page is the freshest dispatch from
-	// each desk in turn instead of whichever desk published last. within one turn the desks are ordered
-	// by distance from the centre and then by lean, so the top of the page shows the wires, then the
-	// left and the right of the same day's news side by side.
 	public static Map<String, Object> wiretap(String origin, String size, String page) {
 		String only = origin == null || origin.isBlank() ? "" : origin.trim().toLowerCase();
 		int[] win = window(size, page);
@@ -424,8 +409,6 @@ public final class Views {
 						rs -> (Object) Json.list(nz(rs.getString("day_label")), nz(rs.getString("note"))))));
 	}
 
-	// every desk that filed this week's version of one event, left to right. this is what the compare
-	// block on a dispatch reads: the same quake, one paper saying 39 and another saying 14
 	public static Map<String, Object> wireStory(String key) {
 		List<Map<String, Object>> rows = Db.rows("select w.*, d.label as desk_label, ifnull(d.lean, 0) as desk_lean,"
 				+ " (select count(*) from wiretap_items s where s.story_key = w.story_key) as story_peers"

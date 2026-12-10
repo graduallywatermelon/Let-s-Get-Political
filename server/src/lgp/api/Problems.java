@@ -2,7 +2,6 @@ package lgp.api;
 
 public class Problems {
 
-	// the field name lets the page underline the box the citizen got wrong
 	public static class BadInput extends RuntimeException {
 		public final String field;
 

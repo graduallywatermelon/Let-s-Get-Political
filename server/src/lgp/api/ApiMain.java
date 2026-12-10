@@ -12,7 +12,6 @@ public class ApiMain {
 		Env.load(".env");
 		System.out.println("LET'S GET POLITICAL  -  the web floor");
 
-		// mysql often wakes a second after this program does, so wait for it rather than quit on the spot
 		long stopTrying = System.currentTimeMillis() + Env.getInt("DB_WAIT_SECONDS", 45) * 1000L;
 		long nap = 1000;
 		while (true) {

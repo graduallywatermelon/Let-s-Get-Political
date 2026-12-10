@@ -80,9 +80,7 @@ class Pool {
 	private Connection open() throws SQLException {
 		Connection c = DriverManager.getConnection(url, user, pass);
 		c.setAutoCommit(true);
-		// mysql defaults to REPEATABLE-READ, where "delete my old vote then insert the new one" locks the
-		// gap around it and two citizens voting on the same bill deadlock. READ-COMMITTED only locks the
-		// one row each citizen owns.
+
 		c.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
 		return c;
 	}

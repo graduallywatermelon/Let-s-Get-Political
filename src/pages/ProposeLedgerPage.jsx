@@ -16,7 +16,7 @@ const EMPTY = {
 };
 
 export default function ProposeLedgerPage() {
-  const { ensureSeat } = useFloor();
+  const { requireSeat } = useFloor();
   const { add } = useCollection('flipflops');
   const [f, setF] = useState(EMPTY);
   const [errs, setErrs] = useState({});
@@ -37,15 +37,15 @@ export default function ProposeLedgerPage() {
     if (f.context.trim().length < 40) need.context = 'Give the record some air: at least a sentence of context.';
     setErrs(need);
     if (Object.keys(need).length) return;
+    if (!requireSeat('Sign in to file a reversal — it is filed under your account.')) return;
     setBusy(true);
     setNote(null);
     try {
-      await ensureSeat();
       const made = await post('/ledger', f);
       setFiled({ ref: made.ref, id: made.id });
     } catch (err) {
       if (!err.offline) {
-        // the same rules the console app enforces: two real sources, dates in order, context written out
+
         setErrs({ [err.field || 'context']: err.message });
         setBusy(false);
         return;

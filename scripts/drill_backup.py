@@ -20,7 +20,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENV_FILE = os.path.join(ROOT, 'server', '.env')
 SCRATCH = 'lgp_web_drill'
 
-
 def env_value(name, dflt=''):
     if not os.path.exists(ENV_FILE):
         return dflt
@@ -29,7 +28,6 @@ def env_value(name, dflt=''):
         if line.upper().startswith(name + '='):
             return line.split('=', 1)[1].strip().strip('"')
     return dflt
-
 
 def run(cmd, sql=None, pwd=''):
     if isinstance(sql, str):
@@ -41,7 +39,6 @@ def run(cmd, sql=None, pwd=''):
     if out.returncode != 0:
         raise SystemExit('mysql said: ' + out.stderr.decode('utf-8', 'replace').strip())
     return text
-
 
 def main():
     ap = argparse.ArgumentParser(description='restore the newest dump into a scratch database and compare')
@@ -102,7 +99,6 @@ def main():
         return 1
     print('the restore is exact: %d tables, every count the same.' % len(tables))
     return 0
-
 
 if __name__ == '__main__':
     sys.exit(main())

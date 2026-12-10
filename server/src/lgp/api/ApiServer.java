@@ -248,7 +248,6 @@ public class ApiServer {
 		return page(ex, q, Views.comments(type, target.longValue(), me, q.get("size"), q.get("page")));
 	}
 
-	// a page still comes back as a plain array; how many rows there are in total rides in the header
 	private static Object page(HttpExchange ex, Map<String, String> q, Views.Slice slice) {
 		if (q.get("size") != null) {
 			ex.getResponseHeaders().set("X-Total-Count", String.valueOf(slice.total));

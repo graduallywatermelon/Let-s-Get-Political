@@ -2,14 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { explain } from '../../store/api';
 import { useFloor } from '../../store/FloorContext';
 
-/**
- * Sign in, or add a name to the register. Rendered once by App and driven by the floor context, so
- * anything that needs an account (`VotePanel`, the comment thread, a proposal form) can open it by
- * calling `askSignIn(reason)` instead of each carrying their own form.
- *
- * The password is sent once and never kept: the floor stores a pbkdf2 hash and hands back a bearer
- * token, which is what this device remembers afterwards.
- */
 export default function AccountDialog() {
   const { signInOpen: open, signInWhy, closeSignIn, signIn, signUp } = useFloor();
   const [mode, setMode] = useState('in');
