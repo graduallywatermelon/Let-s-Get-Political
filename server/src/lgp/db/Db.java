@@ -21,8 +21,12 @@ public class Db {
 		if (pool != null) {
 			return;
 		}
+		// DB_SSL=off for a local mysql, DB_SSL=required for anything managed
+		String mode = Env.get("DB_SSL", "off").trim().toLowerCase();
+		String tls = mode.isEmpty() || mode.equals("off") || mode.equals("false") ? "useSSL=false"
+				: "sslMode=" + (mode.equals("required") ? "REQUIRED" : "VERIFY_CA");
 		String url = "jdbc:mysql://" + Env.get("DB_HOST", "localhost") + ":" + Env.get("DB_PORT", "3306") + "/"
-				+ Env.get("DB_NAME", "lgp_web") + "?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=UTF-8"
+				+ Env.get("DB_NAME", "lgp_web") + "?" + tls + "&allowPublicKeyRetrieval=true&characterEncoding=UTF-8"
 				+ "&connectTimeout=8000&socketTimeout=30000";
 		try {
 			Class.forName("com.mysql.cj.jdbc.Driver");

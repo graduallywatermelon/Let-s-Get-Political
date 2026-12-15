@@ -66,13 +66,23 @@ public class Env {
 		}
 	}
 
+	// a real environment variable always wins, so the same jar runs from a .env on a laptop
+	// and from the platform's settings in a container
+	private static String lookup(String key) {
+		String os = System.getenv(key.toUpperCase());
+		if (os != null && !os.isEmpty()) {
+			return os;
+		}
+		return vals.get(key.toUpperCase());
+	}
+
 	public static String get(String key) {
-		String v = vals.get(key.toUpperCase());
+		String v = lookup(key);
 		return v == null ? "" : v;
 	}
 
 	public static String get(String key, String def) {
-		String v = vals.get(key.toUpperCase());
+		String v = lookup(key);
 		if (v == null || v.isBlank()) {
 			return def;
 		}
