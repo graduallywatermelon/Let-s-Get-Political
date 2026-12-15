@@ -1,6 +1,8 @@
 
 
-const BASE = import.meta.env.VITE_API_BASE || '/api';
+// /config.js is served next to the build, so the api address can change without a rebuild.
+const RUNTIME = typeof window !== 'undefined' ? window.__API_BASE__ : '';
+const BASE = RUNTIME || import.meta.env.VITE_API_BASE || '/api';
 
 export const KEYS = {
   seat: ['lsgp', 'v1', 'seat'].join('.'),
