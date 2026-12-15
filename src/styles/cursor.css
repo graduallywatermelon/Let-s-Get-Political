@@ -47,11 +47,11 @@
 
     @media (pointer:fine) {
 
-      body,
-      a,
-      button,
-      label,
-      #gavelBlock {
+      html.fancy body,
+      html.fancy a,
+      html.fancy button,
+      html.fancy label,
+      html.fancy #gavelBlock {
         cursor: none
       }
 
