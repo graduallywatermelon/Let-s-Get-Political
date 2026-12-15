@@ -378,7 +378,8 @@ public final class Views {
 				"flags", flags == null ? 0 : flags.intValue(), "origin", nz(rs.getString("origin")), "source",
 				nz(rs.getString("source_key")), "filedAt", iso(rs.getTimestamp("filed_dt")),
 				"deskLabel", nz(rs.getString("desk_label")), "lean", Integer.valueOf(rs.getInt("desk_lean")),
-				"story", nz(rs.getString("story_key")), "peers", Integer.valueOf(rs.getInt("story_peers")));
+				"story", nz(rs.getString("story_key")), "peers", Integer.valueOf(rs.getInt("story_peers")), "outlets",
+				Integer.valueOf(rs.getInt("story_outlets")));
 	}
 
 	public static Map<String, Object> wiretap(String origin, String size, String page) {
@@ -388,13 +389,19 @@ public final class Views {
 				only);
 		int whole = found == null ? 0 : found.intValue();
 		String desk = "case when w.source_key = '' then 'web' else substring_index(w.source_key, '-', 1) end";
-		List<Map<String, Object>> rows = Db.rows("select * from (select w.*, " + desk + " as desk,"
-				+ " d.label as desk_label, ifnull(d.lean, 0) as desk_lean,"
-				+ " (select count(*) from wiretap_items s where w.story_key is not null and s.story_key = w.story_key) as story_peers,"
-				+ " row_number() over (partition by " + desk + " order by w.filed_dt desc, w.id desc) as desk_slot"
-				+ " from wiretap_items w" + WIRE_JOIN + " where (?='' or w.origin=?)) t"
-				+ " order by t.desk_slot asc, abs(t.desk_lean) asc, t.desk_lean asc,"
-				+ " case when t.desk='web' then 0 else 1 end asc, t.desk asc, t.filed_dt desc, t.id asc limit ? offset ?",
+		// each desk puts the events other outlets also filed at the front of its own queue, and
+		// every round of the rotation spends itself on the most corroborated of them, so those
+		// rise to the top of the feed without one desk taking it over
+		List<Map<String, Object>> rows = Db.rows(
+				"select u.*, row_number() over (partition by u.desk order by (u.story_outlets > 1) desc,"
+						+ " u.filed_dt desc, u.id desc) as desk_slot from (select w.*, " + desk + " as desk,"
+						+ " d.label as desk_label, ifnull(d.lean, 0) as desk_lean,"
+						+ " (select count(distinct s.source_key) from wiretap_items s"
+						+ " where w.story_key is not null and s.story_key = w.story_key) as story_outlets,"
+						+ " (select count(*) from wiretap_items s where w.story_key is not null and s.story_key = w.story_key) as story_peers"
+						+ " from wiretap_items w" + WIRE_JOIN + " where (?='' or w.origin=?)) u"
+						+ " order by desk_slot asc, story_outlets desc, abs(desk_lean) asc, desk_lean asc,"
+						+ " case when desk='web' then 0 else 1 end asc, desk asc, filed_dt desc, id asc limit ? offset ?",
 				rs -> wireRow(rs), only, only, Integer.valueOf(win[0] > 0 ? win[0] : whole),
 				Integer.valueOf(win[1]));
 		return Json.map("items", new ArrayList<Object>(rows), "page", Integer.valueOf(win[1] > 0 ? win[1] / win[0] + 1 : 1),
@@ -411,6 +418,7 @@ public final class Views {
 
 	public static Map<String, Object> wireStory(String key) {
 		List<Map<String, Object>> rows = Db.rows("select w.*, d.label as desk_label, ifnull(d.lean, 0) as desk_lean,"
+				+ " (select count(distinct s.source_key) from wiretap_items s where s.story_key = w.story_key) as story_outlets,"
 				+ " (select count(*) from wiretap_items s where s.story_key = w.story_key) as story_peers"
 				+ " from wiretap_items w" + WIRE_JOIN + " where w.story_key=?"
 				+ " order by ifnull(d.lean, 0) asc, w.filed_dt desc", rs -> wireRow(rs), key);
@@ -422,6 +430,7 @@ public final class Views {
 
 	public static Map<String, Object> wiretapOne(String slug, Long me) {
 		Map<String, Object> row = Db.one("select w.*, d.label as desk_label, ifnull(d.lean, 0) as desk_lean,"
+				+ " (select count(distinct s.source_key) from wiretap_items s where w.story_key is not null and s.story_key = w.story_key) as story_outlets,"
 				+ " (select count(*) from wiretap_items s where w.story_key is not null and s.story_key = w.story_key) as story_peers"
 				+ " from wiretap_items w" + WIRE_JOIN + " where w.slug=?", rs -> wireRow(rs), slug);
 		if (row == null) {

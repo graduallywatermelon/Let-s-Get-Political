@@ -319,6 +319,35 @@ class FloorApiTest {
 	}
 
 	@Test
+	@Order(27)
+	void theWiretapLeadsWithWhatSeveralOutletsFiled() throws Exception {
+		Map<?, ?> body = Json.readObject(send("GET", "/wiretap?size=80", null, null).body());
+		List<?> items = (List<?>) body.get("items");
+		int shared = 0;
+		long sharedAt = 0;
+		long aloneAt = 0;
+		int alone = 0;
+		for (int i = 0; i < items.size(); i++) {
+			Map<?, ?> it = (Map<?, ?>) items.get(i);
+			assertNotNull(it.get("outlets"), "row " + (i + 1) + " does not say how many outlets filed it");
+			int outlets = ((Number) it.get("outlets")).intValue();
+			if (outlets > 1) {
+				shared++;
+				sharedAt += i;
+			} else {
+				alone++;
+				aloneAt += i;
+			}
+		}
+		Assumptions.assumeTrue(shared >= 4, "only " + shared + " dispatches share a story: run scrape-wiretap.bat");
+		Map<?, ?> first = (Map<?, ?>) items.get(0);
+		assertTrue(((Number) first.get("outlets")).intValue() > 1, "the feed opens on a story nobody else filed");
+		double early = (double) sharedAt / shared;
+		double late = (double) aloneAt / alone;
+		assertTrue(early < late, "shared dispatches sit at row " + (early + 1) + " on average, alone ones at " + (late + 1));
+	}
+
+	@Test
 	@Order(24)
 	void everyRowNamesItsDeskAndWhereThatDeskSits() throws Exception {
 		Map<?, ?> body = Json.readObject(send("GET", "/wiretap?origin=scraped&size=60", null, null).body());
