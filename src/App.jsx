@@ -9,6 +9,7 @@ import LedgerPage from './pages/LedgerPage';
 import LedgerDetailPage from './pages/LedgerDetailPage';
 import ProposeLedgerPage from './pages/ProposeLedgerPage';
 import WiretapPage from './pages/WiretapPage';
+import ApiPage from './pages/ApiPage';
 
 import AccountDialog from './components/common/AccountDialog';
 import Cursor from './components/chrome/Cursor';
@@ -23,7 +24,7 @@ export default function App() {
   return (
     <>
       {home && <Guides />}
-      <Cursor />
+      {!import.meta.env.PROD && <Cursor />}
       {home && <GavelCanvas />}
       <Routes>
       <Route path="/" element={<Home />} />
@@ -37,6 +38,7 @@ export default function App() {
         <Route path="/ledger/:id" element={<LedgerDetailPage />} />
         <Route path="/wiretap" element={<WiretapPage />} />
       </Route>
+      <Route path="/api" element={<ApiPage />} />
       <Route path="*" element={<Home />} />
       </Routes>
       <AccountDialog />

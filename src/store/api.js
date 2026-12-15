@@ -4,6 +4,8 @@
 const RUNTIME = typeof window !== 'undefined' ? window.__API_BASE__ : '';
 const BASE = RUNTIME || import.meta.env.VITE_API_BASE || '/api';
 
+export const API_BASE = BASE;
+
 export const KEYS = {
   seat: ['lsgp', 'v1', 'seat'].join('.'),
   cache: ['lsgp', 'v1', 'paper'].join('.'),
