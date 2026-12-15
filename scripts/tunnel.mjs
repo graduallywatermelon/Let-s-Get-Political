@@ -17,6 +17,8 @@ const TMP = path.join(ROOT, '.tmp');
 const EXE = path.join(TMP, process.platform === 'win32' ? 'cloudflared.exe' : 'cloudflared');
 const CONFIG = path.join(ROOT, 'public', 'config.js');
 const SERVICE = process.env.RENDER_SERVICE || 'srv-dcgg6hc9v7es739em13g';
+// the site builds off this branch; main is kept as the history of the project itself
+const BRANCH = process.env.DEPLOY_BRANCH || 'deploy';
 const PORT = process.env.API_PORT || '8080';
 const LOCAL = `http://127.0.0.1:${PORT}`;
 const DOWNLOAD =
@@ -83,7 +85,7 @@ async function run(cmd, args) {
 }
 
 function sha() {
-  return spawn('git', ['rev-parse', 'origin/main'], { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] });
+  return spawn('git', ['rev-parse', 'origin/' + BRANCH], { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] });
 }
 
 // auto-deploy is off because the repo is not wired to render's github app, so push and deploy by hand
@@ -95,7 +97,7 @@ async function pushAndDeploy() {
     return;
   }
   if ((await run('git', ['commit', '-m', 'chore: point the site at the current tunnel'])) !== 0) return;
-  if ((await run('git', ['push'])) !== 0) return;
+  if ((await run('git', ['push', 'origin', BRANCH])) !== 0) return;
   const out = sha();
   let commit = '';
   out.stdout.on('data', (d) => (commit += d));
