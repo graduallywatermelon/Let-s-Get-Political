@@ -53,9 +53,24 @@ function writeConfig(root) {
   console.log(`\napi address written into public/config.js:\n  ${url}`);
 }
 
-function run(cmd, args) {
-  const r = spawn(cmd, args, { cwd: ROOT, stdio: 'inherit', shell: process.platform === 'win32' });
-  return new Promise((done) => r.on('exit', (code) => done(code)));
+const RENDER_FALLBACK = path.join(
+  process.env.LOCALAPPDATA || '', 'Microsoft', 'WinGet', 'Links',
+  process.platform === 'win32' ? 'render.exe' : 'render',
+);
+
+function spawnCode(cmd, args) {
+  return new Promise((done) => {
+    const r = spawn(cmd, args, { cwd: ROOT, stdio: 'inherit' });
+    r.on('exit', (code) => done(code === null ? 1 : code));
+    r.on('error', () => done(-1));
+  });
+}
+
+async function run(cmd, args) {
+  const code = await spawnCode(cmd, args);
+  // the render cli is often installed but not on this shell's path yet
+  if (code === -1 && cmd === 'render' && fs.existsSync(RENDER_FALLBACK)) return spawnCode(RENDER_FALLBACK, args);
+  return code;
 }
 
 function sha() {
