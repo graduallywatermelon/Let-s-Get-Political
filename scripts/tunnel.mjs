@@ -2,7 +2,7 @@
 // into public/config.js, so the deployed site knows where to get its data from.
 //
 //   node scripts/tunnel.mjs           start the tunnel and update config.js
-//   node scripts/tunnel.mjs --push    the same, then commit and push config.js so the site redeploys
+//   node scripts/tunnel.mjs --push    the same, then commit, push and redeploy the site on render
 //
 // ctrl-c stops the tunnel. The api has to be running first (run.bat).
 
@@ -16,6 +16,7 @@ const ROOT = path.resolve(HERE, '..');
 const TMP = path.join(ROOT, '.tmp');
 const EXE = path.join(TMP, process.platform === 'win32' ? 'cloudflared.exe' : 'cloudflared');
 const CONFIG = path.join(ROOT, 'public', 'config.js');
+const SERVICE = process.env.RENDER_SERVICE || 'srv-dcgg6hc9v7es739em13g';
 const PORT = process.env.API_PORT || '8080';
 const LOCAL = `http://127.0.0.1:${PORT}`;
 const DOWNLOAD =
@@ -40,7 +41,8 @@ async function needBinary() {
   fs.writeFileSync(EXE, Buffer.from(await res.arrayBuffer()));
 }
 
-function writeConfig(url) {
+function writeConfig(root) {
+  const url = root.replace(/\/+$/, '') + '/api';
   fs.writeFileSync(
     CONFIG,
     '// Where the site gets its data from.\n' +
@@ -51,21 +53,34 @@ function writeConfig(url) {
   console.log(`\napi address written into public/config.js:\n  ${url}`);
 }
 
-function push() {
-  const run = (args) => {
-    const r = spawn('git', args, { cwd: ROOT, stdio: 'inherit' });
-    return new Promise((done) => r.on('exit', (code) => done(code)));
-  };
-  return (async () => {
-    if ((await run(['add', 'public/config.js'])) !== 0) return;
-    const dirty = spawn('git', ['diff', '--cached', '--quiet'], { cwd: ROOT });
-    dirty.on('exit', async (code) => {
-      if (code === 0) return console.log('config.js already up to date, nothing to push');
-      await run(['commit', '-m', 'chore: point the site at the current tunnel']);
-      await run(['push']);
-      console.log('pushed, the site will redeploy in a few seconds');
-    });
-  })();
+function run(cmd, args) {
+  const r = spawn(cmd, args, { cwd: ROOT, stdio: 'inherit', shell: process.platform === 'win32' });
+  return new Promise((done) => r.on('exit', (code) => done(code)));
+}
+
+function sha() {
+  return spawn('git', ['rev-parse', 'origin/main'], { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] });
+}
+
+// auto-deploy is off because the repo is not wired to render's github app, so push and deploy by hand
+async function pushAndDeploy() {
+  if ((await run('git', ['add', 'public/config.js'])) !== 0) return;
+  const dirty = spawn('git', ['diff', '--cached', '--quiet'], { cwd: ROOT });
+  if ((await new Promise((done) => dirty.on('exit', done))) === 0) {
+    console.log('config.js already up to date, nothing to push');
+    return;
+  }
+  if ((await run('git', ['commit', '-m', 'chore: point the site at the current tunnel'])) !== 0) return;
+  if ((await run('git', ['push'])) !== 0) return;
+  const out = sha();
+  let commit = '';
+  out.stdout.on('data', (d) => (commit += d));
+  out.on('exit', async () => {
+    console.log('redeploying the site...');
+    const code = await run('render', ['deploys', 'create', SERVICE, '--commit', commit.trim(), '--confirm', '--wait']);
+    if (code === 0) console.log('https://lets-get-political.onrender.com is up to date');
+    else console.log('could not redeploy by itself - run: render deploys create ' + SERVICE + ' --commit <sha> --confirm');
+  });
 }
 
 const up = await apiIsUp();
@@ -83,7 +98,7 @@ tunnel.stderr.on('data', async (chunk) => {
   if (!hit || done) return;
   done = true;
   writeConfig(hit[0]);
-  if (process.argv.includes('--push')) await push();
+  if (process.argv.includes('--push')) await pushAndDeploy();
   console.log('\nkeep this window open while the site needs the api. ctrl-c to stop.');
 });
 tunnel.on('exit', (code) => {
