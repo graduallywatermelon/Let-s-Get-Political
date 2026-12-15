@@ -1,6 +1,15 @@
 import { render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ApiPage from './ApiPage';
+
+function show(at = '/api') {
+  return render(
+    <MemoryRouter initialEntries={[at]}>
+      <ApiPage />
+    </MemoryRouter>,
+  );
+}
 
 const INDEX = {
   ok: true,
@@ -21,7 +30,7 @@ describe('the api page', () => {
         return { status: 200, text: async () => JSON.stringify(body) };
       }),
     );
-    render(<ApiPage />);
+    show();
     await waitFor(() => expect(screen.getByText('11')).toBeInTheDocument());
     expect(screen.getByTestId('api-output')).toHaveTextContent('"ok": true');
     expect(screen.getByText('GET /api/ledger?org=&q= | /api/ledger/L-01')).toBeInTheDocument();
@@ -37,7 +46,7 @@ describe('the api page', () => {
         return { status: 200, text: async () => JSON.stringify(body) };
       }),
     );
-    render(<ApiPage />);
+    show();
     await waitFor(() => expect(screen.getByText('GET /api/health')).toBeInTheDocument());
     screen.getByRole('button', { name: 'GET /api/health' }).click();
     await waitFor(() => expect(screen.getByTestId('api-output')).toHaveTextContent('8.0.46'));
@@ -51,8 +60,23 @@ describe('the api page', () => {
         throw new Error('down');
       }),
     );
-    render(<ApiPage />);
+    show();
     await waitFor(() => expect(screen.getByText(/nothing is answering/i)).toBeInTheDocument());
     expect(screen.getByTestId('api-address')).toHaveTextContent('/api');
+  });
+});
+
+describe('opening an endpoint straight from the address bar', () => {
+  it('shows the health answer at /api/health', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url) => {
+        const body = url === '/api' ? INDEX : HEALTH;
+        return { status: 200, text: async () => JSON.stringify(body) };
+      }),
+    );
+    show('/api/health');
+    await waitFor(() => expect(screen.getByTestId('api-output')).toHaveTextContent('8.0.46'));
+    expect(screen.getByText('/api/health')).toBeInTheDocument();
   });
 });

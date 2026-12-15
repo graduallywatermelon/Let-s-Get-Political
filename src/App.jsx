@@ -38,7 +38,7 @@ export default function App() {
         <Route path="/ledger/:id" element={<LedgerDetailPage />} />
         <Route path="/wiretap" element={<WiretapPage />} />
       </Route>
-      <Route path="/api" element={<ApiPage />} />
+      <Route path="/api/*" element={<ApiPage />} />
       <Route path="*" element={<Home />} />
       </Routes>
       <AccountDialog />

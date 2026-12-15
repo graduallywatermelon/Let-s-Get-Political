@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { API_BASE } from '../store/api';
 import '../styles/apipage.css';
 
@@ -22,6 +23,7 @@ const SIMPLE = /^GET (\/api[a-z0-9/_-]*)$/;
 const COUNTS = ['bills', 'clauses', 'votes', 'comments', 'ledger', 'wiretap', 'seats'];
 
 export default function ApiPage() {
+  const here = useLocation().pathname;
   const [index, setIndex] = useState(null);
   const [health, setHealth] = useState(null);
   const [picked, setPicked] = useState(null);
@@ -31,9 +33,10 @@ export default function ApiPage() {
     const both = await Promise.all([grab(API_BASE), grab(API_BASE + '/health')]);
     setIndex(both[0]);
     setHealth(both[1].status === 200 ? both[1] : null);
-    setPicked(null);
+    // opening /api/health goes straight to that answer
+    setPicked(here.indexOf('health') >= 0 ? { path: '/api/health', ...both[1] } : null);
     setSeen(new Date().toLocaleTimeString());
-  }, []);
+  }, [here]);
 
   useEffect(() => {
     load();

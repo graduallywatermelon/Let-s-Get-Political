@@ -14,9 +14,10 @@ const apiPage = {
   apply: 'build',
   closeBundle() {
     const out = path.resolve('dist')
-    const dir = path.join(out, 'api')
-    fs.mkdirSync(dir, { recursive: true })
-    fs.copyFileSync(path.join(out, 'index.html'), path.join(dir, 'index.html'))
+    for (const dir of ['api', 'api/health']) {
+      fs.mkdirSync(path.join(out, dir), { recursive: true })
+      fs.copyFileSync(path.join(out, 'index.html'), path.join(out, dir, 'index.html'))
+    }
   },
 }
 
