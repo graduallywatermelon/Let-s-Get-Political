@@ -23,6 +23,15 @@ const DOWNLOAD =
   'https://github.com/cloudflare/cloudflared/releases/download/2026.12.0/cloudflared-windows-amd64.exe';
 const FOUND = /https:\/\/[a-z0-9-]+\.trycloudflare\.com/;
 
+async function fetchJson(url) {
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    return r.ok ? await r.json() : null;
+  } catch {
+    return null;
+  }
+}
+
 async function apiIsUp() {
   try {
     const r = await fetch(`${LOCAL}/api/health`, { signal: AbortSignal.timeout(2000) });
@@ -105,22 +114,83 @@ if (!up) {
 }
 await needBinary();
 
-console.log('opening the tunnel...');
-const tunnel = spawn(EXE, ['tunnel', '--url', LOCAL, '--no-autoupdate'], { stdio: ['ignore', 'ignore', 'pipe'] });
-let done = false;
-tunnel.stderr.on('data', async (chunk) => {
-  const hit = chunk.toString().match(FOUND);
-  if (!hit || done) return;
-  done = true;
-  writeConfig(hit[0]);
-  if (process.argv.includes('--push')) await pushAndDeploy();
-  console.log('\nkeep this window open while the site needs the api. ctrl-c to stop.');
-});
-tunnel.on('exit', (code) => {
-  if (!done) console.log(`cloudflared stopped (code ${code}) before giving a url`);
-  process.exit(0);
-});
+let running = null;
 process.on('SIGINT', () => {
-  tunnel.kill();
+  if (running) running.kill();
   process.exit(0);
 });
+
+// cloudflare only lends a quick tunnel address for a while and then drops it, and every new
+// address means the site has to be repointed, so this just keeps going around by itself
+for (let attempt = 1; ; attempt++) {
+  const open = await openTunnel();
+  if (!open.url) {
+    if (attempt < 4) {
+      console.log(`cloudflared stopped (code ${open.code}) before giving an address, trying again in 5 seconds...`);
+      await sleep(5000);
+      continue;
+    }
+    console.log('cloudflared would not start, giving up for now');
+    process.exit(1);
+  }
+  writeConfig(open.url);
+  if (process.argv.includes('--push')) await pushAndDeploy();
+  console.log('\nkeep this window open while the site needs the api, ctrl-c to stop.');
+  const dropped = await watch(open);
+  console.log(dropped ? 'the tunnel stopped carrying traffic' : 'the tunnel ended');
+  await sleep(5000);
+}
+
+function openTunnel() {
+  console.log('opening the tunnel...');
+  const proc = spawn(EXE, ['tunnel', '--url', LOCAL, '--no-autoupdate'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  running = proc;
+  let give;
+  const addressIn = new Promise((res) => (give = res));
+  let seen = null;
+  proc.stderr.on('data', (chunk) => {
+    if (seen) return;
+    const hit = chunk.toString().match(FOUND);
+    if (hit) {
+      seen = hit[0];
+      give(seen);
+    }
+  });
+  const gone = new Promise((res) => proc.on('exit', (code) => res(code)));
+  return Promise.race([
+    addressIn.then((url) => ({ url, proc, gone })),
+    gone.then((code) => ({ url: null, code, proc, gone })),
+  ]);
+}
+
+// resolves true if we had to pull the tunnel, false if cloudflared ended by itself
+function watch(open) {
+  let misses = 0;
+  let settle;
+  const ended = new Promise((res) => (settle = res));
+  const beat = setInterval(async () => {
+    if (await fetchJson(open.url + '/api/health')) {
+      misses = 0;
+      return;
+    }
+    misses++;
+    if (misses < 3) return;
+    if (!(await apiIsUp())) {
+      misses = 0;
+      console.log('the api stopped answering locally, the tunnel is left alone');
+      return;
+    }
+    clearInterval(beat);
+    open.proc.kill();
+    settle(true);
+  }, 45000);
+  open.gone.then(() => {
+    clearInterval(beat);
+    settle(false);
+  });
+  return ended;
+}
+
+function sleep(ms) {
+  return new Promise((res) => setTimeout(res, ms));
+}
