@@ -86,7 +86,7 @@ function DeskCompare({ d }) {
 
 export function Dispatch({ d, open, onToggle }) {
   const lean = leanOf(d);
-  const others = Number(d.peers || 1) - 1;
+  const others = Number(d.outlets || d.peers || 1) - 1;
   return (
     <article id={'wd-' + d.id} className="wd card reveal" data-open={open ? 'true' : 'false'}>
       <div className="wd-head">
