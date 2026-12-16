@@ -1003,3 +1003,13 @@
     padding: 4px 14px 22px
   }
 }
+
+/* the story the desk put at the top, and the note it gave for doing so is on the title */
+.wd-lead {
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  padding: 3px 9px;
+  color: var(--gold);
+  background: rgba(169, 124, 47, .08);
+  letter-spacing: .04em
+}

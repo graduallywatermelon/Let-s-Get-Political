@@ -83,6 +83,15 @@ describe('a dispatch row keeps its shape', () => {
     expect(right.container.querySelector('.wd-mark').getAttribute('title')).toBe('OpIndia \u00b7 rated Right');
   });
 
+  it('marks the story the desk chose to lead with', () => {
+    const { container } = row({ ...world, lead: 1, leadNote: 'leaders confronted Putin over Ukraine' });
+    const badge = container.querySelector('.wd-lead');
+    expect(badge.textContent).toBe('today’s lead');
+    expect(badge.getAttribute('title')).toBe('leaders confronted Putin over Ukraine');
+    expect(row({ ...world, lead: 2 }).container.querySelector('.wd-lead').textContent).toBe('lead 2');
+    expect(row(world).container.querySelector('.wd-lead')).toBeNull();
+  });
+
   it('says how many other desks are standing on the same event', () => {
     const { container } = row({ ...world, story: 'reuters-ea5d', peers: 4 });
     expect(container.querySelector('.wd-also').textContent).toBe('3 other desks on this');

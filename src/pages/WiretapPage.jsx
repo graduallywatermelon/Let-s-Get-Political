@@ -95,6 +95,9 @@ export function Dispatch({ d, open, onToggle }) {
           : <span className="wd-code wd-code-wire" aria-hidden="true"></span>}
         <div className="wd-titles">
           <div className="wd-meta">
+            {Number(d.lead) > 0
+              ? <span className="wd-lead" title={d.leadNote || ''}>{d.lead === 1 ? 'today’s lead' : 'lead ' + d.lead}</span>
+              : null}
             <em>{deskOf(d)}</em>
             <span className={'wd-kind k-' + d.kind}>{kindLabel(d)}</span>
             {others > 0
