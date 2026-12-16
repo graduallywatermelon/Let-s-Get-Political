@@ -425,6 +425,38 @@ class FloorApiTest {
 	}
 
 	@Test
+	@Order(29)
+	void anEventSeveralDesksFiledComesDownTheWireOnce() throws Exception {
+		Map<?, ?> body = Json.readObject(send("GET", "/wiretap?origin=scraped&size=500", null, null).body());
+		List<?> items = (List<?>) body.get("items");
+		Assumptions.assumeTrue(items.size() >= 8, "not enough scraped dispatches to judge");
+		Map<String, Integer> stories = new java.util.LinkedHashMap<String, Integer>();
+		Map<?, ?> shared = null;
+		for (Object o : items) {
+			Map<?, ?> it = (Map<?, ?>) o;
+			String story = String.valueOf(it.get("story"));
+			if (!story.isEmpty() && !"null".equals(story)) {
+				Integer seen = stories.get(story);
+				stories.put(story, seen == null ? Integer.valueOf(1) : Integer.valueOf(seen.intValue() + 1));
+			}
+			if (shared == null && ((Number) it.get("outlets")).intValue() > 1) {
+				shared = it;
+			}
+		}
+		for (Map.Entry<String, Integer> each : stories.entrySet()) {
+			assertTrue(each.getValue().intValue() == 1, "story " + each.getKey() + " is on the wire "
+					+ each.getValue() + " times: one event should be one card with the other desks inside it");
+		}
+		Assumptions.assumeTrue(shared != null, "no event is filed by two desks right now: run scrape-wiretap.bat");
+		assertEquals(((Number) shared.get("peers")).intValue(), ((List<?>) Json.readObject(send("GET", "/wiretap/story/"
+				+ java.net.URLEncoder.encode(String.valueOf(shared.get("story")), "UTF-8"), null, null)
+				.body()).get("items")).size(), "the card folded desks in that the story itself does not carry");
+		Assumptions.assumeTrue(items.size() < 500, "the wire is bigger than one page, the count needs a second look");
+		assertEquals(items.size(), ((Number) Json.readObject(send("GET", "/wiretap?origin=scraped&size=1", null, null)
+				.body()).get("total")).intValue(), "total should count stories, not the dispatches behind them");
+	}
+
+	@Test
 	@Order(26)
 	void eachDeskCountsItsOwnDispatches() throws Exception {
 		assertEquals(totalOf(""), totalOf("scraped") + totalOf("web"));

@@ -388,23 +388,35 @@ public final class Views {
 	public static Map<String, Object> wiretap(String origin, String size, String page) {
 		String only = origin == null || origin.isBlank() ? "" : origin.trim().toLowerCase();
 		int[] win = window(size, page);
-		Long found = Db.one("select count(*) from wiretap_items where ?='' or origin=?", rs -> rs.getLong(1), only,
-				only);
+		// one event is one slot on the wire however many desks filed it, so the count is of stories.
+		// a dispatch nobody else has is its own story, keyed on its slug so it never groups with
+		// another by accident
+		Long found = Db.one("select count(distinct ifnull(story_key, concat('solo:', slug)))"
+				+ " from wiretap_items where ?='' or origin=?", rs -> rs.getLong(1), only, only);
 		int whole = found == null ? 0 : found.intValue();
 		String desk = "case when w.source_key = '' then 'web' else substring_index(w.source_key, '-', 1) end";
 		// each desk puts the events other outlets also filed at the front of its own queue, and
 		// every round of the rotation spends itself on the most corroborated of them, so those
-		// rise to the top of the feed without one desk taking it over
+		// rise to the top of the feed without one desk taking it over. an event several desks filed
+		// keeps a single card: the voice of the most central desk that covered it (freshest when
+		// two sit at the same rating), with the rest folded in behind it and listed in full by
+		// /wiretap/story/{key} when the card is opened
 		List<Map<String, Object>> rows = Db.rows(
-				"select u.*, row_number() over (partition by u.desk order by (u.story_outlets > 1) desc,"
-						+ " u.filed_dt desc, u.id desc) as desk_slot from (select w.*, " + desk + " as desk,"
+				"select v.*, row_number() over (partition by v.desk order by (v.story_outlets > 1) desc,"
+						+ " v.filed_dt desc, v.id desc) as desk_slot"
+						+ " from (select u.*, row_number() over (partition by"
+						+ " ifnull(u.story_key, concat('solo:', u.slug))"
+						+ " order by abs(u.desk_lean) asc, u.desk_lean asc,"
+						+ " case when u.desk='web' then 0 else 1 end asc, u.filed_dt desc, u.id asc) as twin"
+						+ " from (select w.*, " + desk + " as desk,"
 						+ " d.label as desk_label, ifnull(d.lean, 0) as desk_lean,"
 						+ " (select count(distinct s.source_key) from wiretap_items s"
 						+ " where w.story_key is not null and s.story_key = w.story_key) as story_outlets,"
 						+ " (select count(*) from wiretap_items s where w.story_key is not null and s.story_key = w.story_key) as story_peers,"
 						+ " l.rank_no as lead_rank, l.note as lead_note"
-						+ " from wiretap_items w" + WIRE_JOIN + LEAD_JOIN + " where (?='' or w.origin=?)) u"
-						+ " order by (u.lead_rank is null) asc, ifnull(u.lead_rank, 0) asc,"
+						+ " from wiretap_items w" + WIRE_JOIN + LEAD_JOIN + " where (?='' or w.origin=?)) u) v"
+						+ " where v.twin = 1"
+						+ " order by (v.lead_rank is null) asc, ifnull(v.lead_rank, 0) asc,"
 						+ " desk_slot asc, story_outlets desc, abs(desk_lean) asc, desk_lean asc,"
 						+ " case when desk='web' then 0 else 1 end asc, desk asc, filed_dt desc, id asc limit ? offset ?",
 				rs -> wireRow(rs), only, only, Integer.valueOf(win[0] > 0 ? win[0] : whole),

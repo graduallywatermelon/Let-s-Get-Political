@@ -327,7 +327,8 @@ public class ApiServer {
 		read.add("GET /api/bills/{id} | /clauses | /amendments | /tally | /comments");
 		read.add("GET /api/comments?ref=bill:1 | ledger:L-01 | wiretap:<slug>  (size= and page= work here too)");
 		read.add("GET /api/ledger?org=&q= | /api/ledger/L-01");
-		read.add("GET /api/wiretap?origin=web|scraped&size=20&page=1 | /api/wiretap/{slug} | /api/wiretap/story/{key}");
+		read.add("GET /api/wiretap?origin=web|scraped&size=20&page=1  (one card per event, total counts events)"
+				+ " | /api/wiretap/{slug} | /api/wiretap/story/{key}  (every desk that filed it)");
 		read.add("GET /api/reports?kind=bill&refId=1");
 		List<Object> write = new ArrayList<Object>();
 		write.add("POST /api/accounts {username,pass,name?}  (sign up, answers with a token and signs you in)");
