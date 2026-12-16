@@ -38,19 +38,26 @@ function Ticker() {
   );
 }
 
-function DeskCompare({ d }) {
+function DeskCompare({ d, open }) {
   const [peers, setPeers] = useState(null);
   const [gone, setGone] = useState(false);
   useEffect(() => {
+    // twenty cards asking for their story at once is a lot through a thin tunnel, and the ones
+    // that lose the race used to sit there claiming the floor was dead. ask only when somebody looks
+    if (!open) return undefined;
     let live = true;
+    setGone(false);
     apiGet('/wiretap/story/' + encodeURIComponent(d.story))
       .then((res) => { if (live) setPeers(((res && res.items) || []).filter((p) => p.id !== d.id)); })
       .catch(() => { if (live) setGone(true); });
     return () => { live = false; };
-  }, [d.story, d.id]);
+  }, [d.story, d.id, open]);
+
+  if (!open) return null;
 
   if (gone) {
-    return <p className="wd-others-off">The floor is not answering, so the other desks on this event cannot be fetched.</p>;
+    return <p className="wd-others-off">The other desks on this event did not come back. Close this one and open
+      it again to ask once more.</p>;
   }
   if (!peers) return <p className="wd-others-off">Fetching the other desks on this event&hellip;</p>;
   if (!peers.length) return null;
@@ -129,7 +136,7 @@ export function Dispatch({ d, open, onToggle }) {
           </div>
         ) : null}
         {d.body.map((p, i) => <p className="wd-p" key={i}>{p}</p>)}
-        {d.story && others > 0 ? <DeskCompare d={d} /> : null}
+        {d.story && others > 0 ? <DeskCompare d={d} open={open} /> : null}
         <div className="wd-src">
           <span className="wd-src-k">Where this comes from</span>
           {d.place ? <span className="wd-wire">filed from {d.place}</span> : null}

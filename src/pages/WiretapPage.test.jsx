@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, fireEvent } from '@testing-library/react';
+import { render, fireEvent, waitFor } from '@testing-library/react';
 import WiretapPage, { Dispatch } from './WiretapPage';
 import { FloorProvider } from '../store/FloorContext';
 import { wiretapFeed } from '../data/wiretapItems';
@@ -81,6 +81,20 @@ describe('a dispatch row keeps its shape', () => {
     const right = row({ ...world, lean: 3, deskLabel: 'OpIndia' });
     expect(right.container.querySelector('.wd-mark').className).toContain('lean-r3');
     expect(right.container.querySelector('.wd-mark').getAttribute('title')).toBe('OpIndia \u00b7 rated Right');
+  });
+
+  it('asks for the other desks only when the card is opened', async () => {
+    const calls = [];
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+      calls.push(String(url));
+      return { status: 200, text: async () => JSON.stringify({ story: 'reuters-ea5d', items: [] }) };
+    }));
+    const shared = { ...world, story: 'reuters-ea5d', peers: 3, outlets: 3 };
+    row(shared, false);
+    expect(calls.length).toBe(0);
+    row(shared, true);
+    await waitFor(() => expect(calls.some((u) => u.indexOf('/wiretap/story/reuters-ea5d') > -1)).toBe(true));
+    vi.unstubAllGlobals();
   });
 
   it('marks the story the desk chose to lead with', () => {
