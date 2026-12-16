@@ -348,6 +348,31 @@ class FloorApiTest {
 	}
 
 	@Test
+	@Order(28)
+	void whatTheDeskPutFirstComesFirst() throws Exception {
+		Map<?, ?> body = Json.readObject(send("GET", "/wiretap?origin=scraped&size=12", null, null).body());
+		List<?> items = (List<?>) body.get("items");
+		int leads = 0;
+		int lastLead = -1;
+		int firstAlone = -1;
+		for (int i = 0; i < items.size(); i++) {
+			Map<?, ?> it = (Map<?, ?>) items.get(i);
+			assertNotNull(it.get("lead"), "row " + (i + 1) + " does not say whether it leads");
+			if (((Number) it.get("lead")).intValue() > 0) {
+				leads++;
+				lastLead = i;
+			} else if (firstAlone < 0) {
+				firstAlone = i;
+			}
+		}
+		Assumptions.assumeTrue(leads > 0, "no leads are set: lead.bat --set 1 <story key> why");
+		assertTrue(firstAlone < 0 || lastLead < firstAlone, "a dispatch that leads nothing sits above the leads");
+		Map<?, ?> top = (Map<?, ?>) items.get(0);
+		assertEquals(1, ((Number) top.get("lead")).intValue());
+		assertFalse(String.valueOf(top.get("leadNote")).isEmpty(), "the lead story gives no reason for being there");
+	}
+
+	@Test
 	@Order(24)
 	void everyRowNamesItsDeskAndWhereThatDeskSits() throws Exception {
 		Map<?, ?> body = Json.readObject(send("GET", "/wiretap?origin=scraped&size=60", null, null).body());

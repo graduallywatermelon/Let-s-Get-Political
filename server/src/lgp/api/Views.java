@@ -20,6 +20,8 @@ public final class Views {
 	private static final String WIRE_JOIN = " left join wiretap_desks d on d.desk_key"
 			+ " = substring_index(w.source_key, '-', 1)";
 
+	private static final String LEAD_JOIN = " left join wiretap_leads l on l.story_key = w.story_key";
+
 	public static class Slice {
 		public final List<Map<String, Object>> rows;
 		public final long total;
@@ -379,7 +381,8 @@ public final class Views {
 				nz(rs.getString("source_key")), "filedAt", iso(rs.getTimestamp("filed_dt")),
 				"deskLabel", nz(rs.getString("desk_label")), "lean", Integer.valueOf(rs.getInt("desk_lean")),
 				"story", nz(rs.getString("story_key")), "peers", Integer.valueOf(rs.getInt("story_peers")), "outlets",
-				Integer.valueOf(rs.getInt("story_outlets")));
+				Integer.valueOf(rs.getInt("story_outlets")), "lead", Integer.valueOf(rs.getInt("lead_rank")),
+				"leadNote", nz(rs.getString("lead_note")));
 	}
 
 	public static Map<String, Object> wiretap(String origin, String size, String page) {
@@ -398,9 +401,11 @@ public final class Views {
 						+ " d.label as desk_label, ifnull(d.lean, 0) as desk_lean,"
 						+ " (select count(distinct s.source_key) from wiretap_items s"
 						+ " where w.story_key is not null and s.story_key = w.story_key) as story_outlets,"
-						+ " (select count(*) from wiretap_items s where w.story_key is not null and s.story_key = w.story_key) as story_peers"
-						+ " from wiretap_items w" + WIRE_JOIN + " where (?='' or w.origin=?)) u"
-						+ " order by desk_slot asc, story_outlets desc, abs(desk_lean) asc, desk_lean asc,"
+						+ " (select count(*) from wiretap_items s where w.story_key is not null and s.story_key = w.story_key) as story_peers,"
+						+ " l.rank_no as lead_rank, l.note as lead_note"
+						+ " from wiretap_items w" + WIRE_JOIN + LEAD_JOIN + " where (?='' or w.origin=?)) u"
+						+ " order by (u.lead_rank is null) asc, ifnull(u.lead_rank, 0) asc,"
+						+ " desk_slot asc, story_outlets desc, abs(desk_lean) asc, desk_lean asc,"
 						+ " case when desk='web' then 0 else 1 end asc, desk asc, filed_dt desc, id asc limit ? offset ?",
 				rs -> wireRow(rs), only, only, Integer.valueOf(win[0] > 0 ? win[0] : whole),
 				Integer.valueOf(win[1]));
@@ -419,8 +424,9 @@ public final class Views {
 	public static Map<String, Object> wireStory(String key) {
 		List<Map<String, Object>> rows = Db.rows("select w.*, d.label as desk_label, ifnull(d.lean, 0) as desk_lean,"
 				+ " (select count(distinct s.source_key) from wiretap_items s where s.story_key = w.story_key) as story_outlets,"
-				+ " (select count(*) from wiretap_items s where s.story_key = w.story_key) as story_peers"
-				+ " from wiretap_items w" + WIRE_JOIN + " where w.story_key=?"
+				+ " (select count(*) from wiretap_items s where s.story_key = w.story_key) as story_peers,"
+				+ " l.rank_no as lead_rank, l.note as lead_note"
+				+ " from wiretap_items w" + WIRE_JOIN + LEAD_JOIN + " where w.story_key=?"
 				+ " order by ifnull(d.lean, 0) asc, w.filed_dt desc", rs -> wireRow(rs), key);
 		if (rows.isEmpty()) {
 			return null;
@@ -431,8 +437,9 @@ public final class Views {
 	public static Map<String, Object> wiretapOne(String slug, Long me) {
 		Map<String, Object> row = Db.one("select w.*, d.label as desk_label, ifnull(d.lean, 0) as desk_lean,"
 				+ " (select count(distinct s.source_key) from wiretap_items s where w.story_key is not null and s.story_key = w.story_key) as story_outlets,"
-				+ " (select count(*) from wiretap_items s where w.story_key is not null and s.story_key = w.story_key) as story_peers"
-				+ " from wiretap_items w" + WIRE_JOIN + " where w.slug=?", rs -> wireRow(rs), slug);
+				+ " (select count(*) from wiretap_items s where w.story_key is not null and s.story_key = w.story_key) as story_peers,"
+				+ " l.rank_no as lead_rank, l.note as lead_note"
+				+ " from wiretap_items w" + WIRE_JOIN + LEAD_JOIN + " where w.slug=?", rs -> wireRow(rs), slug);
 		if (row == null) {
 			return null;
 		}
