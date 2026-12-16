@@ -240,7 +240,19 @@ export default function WiretapPage() {
 
   const { data: wire } = useApi('/wiretap?origin=scraped', { every: 300000 });
   const live = (wire && Array.isArray(wire.items)) ? wire.items : [];
-  const feed = useMemo(() => (live.length ? live.concat(wiretapFeed) : wiretapFeed), [live]);
+  // one event, one card. the floor files a story once however many desks covered it, and the
+  // other versions stay behind that card (DeskCompare fetches them when it opens); this pass
+  // keeps that true for a fallback feed or an older floor that still sends both copies
+  const feed = useMemo(() => {
+    const filed = live.length ? live.concat(wiretapFeed) : wiretapFeed;
+    const seen = new Set();
+    return filed.filter((d) => {
+      const key = d.story || d.id;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [live]);
   const counts = useMemo(() => FEED_FILTERS.reduce((acc, [k]) => {
     acc[k] = k === 'all' ? feed.length
       : k === 'home' ? feed.filter((d) => d.code === 'IN').length
@@ -278,7 +290,7 @@ export default function WiretapPage() {
   return (
     <div className="wrap wiretap">
       <PageIntro kicker="The Wiretap &middot; what the world is deciding today"
-        lede={<>{feed.length} dispatches from {new Set(feed.map((d) => String(d.source || 'written').split('-')[0])).size} desks, one page, taken in turn. Votes counted, streets moving and houses sitting &mdash; each dispatch with
+        lede={<>{feed.length} stories from {new Set(feed.map((d) => String(d.source || 'written').split('-')[0])).size} desks, one page, taken in turn &mdash; one card per event, with every desk that filed it folded into it. Votes counted, streets moving and houses sitting &mdash; each dispatch with
           its numbers and the reports behind them, and the floor of <em>your own</em> legislature running beside it.</>}>
         The Wiretap.<br /><em>Where the world is arguing,</em><br />today.
       </PageIntro>
@@ -311,7 +323,7 @@ export default function WiretapPage() {
           <div className="list-meta reveal">
             <span>Filed 27 &ndash; 28 October 2026</span>
             <b>{shown.length}</b>
-            <span className="lm-note">{shown.length === 1 ? 'dispatch' : 'dispatches'}{filtering ? ' match your filter' : ' open on the wiretap'}</span>
+            <span className="lm-note">{shown.length === 1 ? 'story' : 'stories'}{filtering ? ' match your filter' : ' open on the wiretap'}</span>
           </div>
 
           {shown.length === 0
@@ -326,7 +338,7 @@ export default function WiretapPage() {
               Load {Math.min(PAGE, shown.length - visible.length)} more
               <span>{visible.length} of {shown.length} shown</span>
             </button>
-            : <p className="wend reveal">The whole wire is open &mdash; {shown.length} dispatches.</p>)
+            : <p className="wend reveal">The whole wire is open &mdash; {shown.length} stories.</p>)
           }
 
           <CommentThread refKey="wiretap:27-10-2026" title="The common room"

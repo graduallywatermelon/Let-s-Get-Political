@@ -122,7 +122,19 @@ describe('the wiretap opens a page at a time', () => {
     fireEvent.click(container.querySelector('.wmore'));
     expect(container.querySelectorAll('.wd').length).toBe(TOTAL);
     expect(container.querySelector('.wmore')).toBeNull();
-    expect(container.querySelector('.wend').textContent).toContain(TOTAL + ' dispatches');
+    expect(container.querySelector('.wend').textContent).toContain(TOTAL + ' stories');
+  });
+
+  it('files one event once even when the floor sends both desks\u2019 copies', () => {
+    const copies = filing(4).map((d) => ({ ...d, story: '' }));
+    copies[1] = { ...copies[1], story: 'reuters-ea5d', peers: 2, outlets: 2 };
+    copies[2] = { ...copies[2], story: 'reuters-ea5d', peers: 2, outlets: 2 };
+    wire.items = copies;
+    const { container } = render(<FloorProvider><WiretapPage /></FloorProvider>);
+    expect(container.querySelectorAll('.wd').length).toBe(3 + wiretapFeed.length);
+    expect(container.textContent).toContain('Dispatch number 1');
+    expect(container.textContent).not.toContain('Dispatch number 2');
+    expect(container.querySelector('.list-meta b').textContent).toBe(String(3 + wiretapFeed.length));
   });
 
   it('starts the page over when the filter or the search changes', () => {
