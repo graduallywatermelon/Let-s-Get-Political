@@ -50,6 +50,11 @@ def show():
         if len(bits) < 5:
             continue
         outlets, desks = spread(bits[1])
+        if not outlets:
+            print('   %s. %s' % (bits[0], bits[1]))
+            print('      dead lead: nothing on the wire carries that story key any more, the scraper has')
+            print('      renamed the story. clear it, or --find the new key and set that one')
+            continue
         print('   %s. %s' % (bits[0], headline_of(bits[1])))
         print('      %s   %d outlets: %s' % (bits[1], outlets, desks))
         print('      set by %s on %s%s' % (bits[3] or '?', bits[4], ('  "' + bits[2] + '"') if bits[2] else ''))
